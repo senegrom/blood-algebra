@@ -1,0 +1,39 @@
+/// The store: whatever is put in is there once.
+namespace algebra
+
+test "every expression is there once, and says what it is made of" {
+    let k = Kernel.new()
+    // The names that the library knows have fixed numbers.
+    for (name, text) in [(PLUS, "Plus"), (SIN, "Sin"), (EULER, "E"), (LIST, "List"), (0, "Abs"), (KNOWN - 1, KNOWN_NAMES[KNOWN.to_u64() - 1].0)] { assert k.text_of(Term.of(name)) == text && k.name(text) == Term.of(name) }
+    assert k.whole(0) == ZERO && k.whole(1) == ONE && k.whole(-1) == MINUS_ONE && k.whole(2) == TWO && k.fraction(Fraction.small(3, 6)) == HALF
+    assert k.number(.Complex { re: Fraction.small(0), im: Fraction.small(1) }) == I && k.fraction(Fraction.small(4, 2)) == TWO && k.number(.Complex { re: HALF_OF_ONE, im: Fraction.small(0) }) == HALF
+    let (x, y) = (k.name("x"), k.name("y"))
+    let sum = k.make(PLUS, [x, y, TWO])
+    let before = k.size()
+    assert k.name("x") == x && k.make(PLUS, [x, y, TWO]) == sum && k.size() == before
+    assert k.make(PLUS, [y, x, TWO]) != sum && k.make(TIMES, [x, y, TWO]) != sum && k.make(PLUS, [x, y]) != sum && k.text("x") != x
+    assert k.what(sum) == PLUS && k.len(sum) == 3 && k.arg(sum, 1) == y && k.args(sum) == [x, y, TWO] && k.head(sum) == Term.of(PLUS)
+    for (t, head) in [(x, SYMBOL), (TWO, INTEGER), (HALF, RATIONAL), (I, COMPLEX), (k.double(0.5), REAL), (k.text("x"), STRING)] { assert k.head(t) == Term.of(head) && k.len(t) == 0 && k.what(t) == NOBODY }
+    // `f(1)(2)` has a head that is no name.
+    let inner = k.apply(x, [ONE])
+    assert k.what(k.apply(inner, [TWO])) == NOBODY && k.what(inner) == x.at && k.is_applied(k.apply(x, [])) && !k.is_applied(x)
+    assert k.double(0.0) != k.double(-0.0) && k.double(std.f64.NAN) == k.double(std.f64.NAN) && k.double(2.0) != TWO
+    assert k.marks(Term.of(PLUS)) & (IS_FLAT | IS_ORDERLESS | IS_LISTABLE) == IS_FLAT | IS_ORDERLESS | IS_LISTABLE && k.marks(Term.of(SIN)) & IS_FLAT == 0 && k.marks(x) == 0 && k.marks(Term.of(SET)) & IS_HOLD_FIRST != 0
+}
+const HALF_OF_ONE: Fraction = Fraction { num: .Small { n: 1 }, den: .Small { n: 2 } }
+
+test "it keeps its order while it grows" {
+    let (k, x) = (Kernel.new(), Term.of(LIST))
+    let all: Vec<Term> = []
+    for i in 0..30_000i64 { let n = k.whole(i * 7_919_000_000_007); all.push(k.apply(x, [n, k.whole(i)])) }
+    let size = k.size()
+    for i in 0..30_000i64 { let n = k.whole(i * 7_919_000_000_007); assert k.apply(x, [n, k.whole(i)]) == all[i.to_u64()] }
+    assert k.size() == size && size < 91_000 && k.arg(all[29_999], 1) == k.whole(29_999)
+}
+
+test "after its time a computation is given up" {
+    assert (try Limits.of_ms(0).check()) is .Err(_) || std.perf.now_ns() == 0
+    Limits {}.check()?
+    Limits.of_ms(100_000).check_terms(1000)?
+    assert (try Limits { terms: 5 }.check_terms(6)) is .Err(e) && e.why == "it gets too long"
+}

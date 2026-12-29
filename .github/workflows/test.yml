@@ -60,4 +60,5 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           python3 tools/number_table.py
+          python3 tools/names.py
           git diff --exit-code --stat

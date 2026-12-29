@@ -10,6 +10,7 @@ Exact algebra for the language [Blood](https://blood-lang.org), in the manner of
 | Whole numbers of any size, and fractions | works |
 | Polynomials with several letters, their common divisors and their quotients | next |
 | Numbers with many digits, also complex ones, and their functions | next |
+| Expressions: keeping them | works |
 | Expressions: reading, writing and evaluating them, by rules | next |
 | Roots, `I` and `Pi`, and the search for a zero that does not look like one | after that |
 | Sines, exponentials, logarithms and their relatives | after that |
@@ -30,12 +31,14 @@ It needs Blood 0.0.25 and nothing else, neither files nor the network. `blood ch
 Every part is held against other programs that have been in use for years, on numbers and expressions of all kinds, and against laws that need no other program: a common divisor divides both, a fraction times its inverse is 1.
 For whole numbers and fractions that is Python: `tools/number_table.py` writes 1,579 lines of results, and the tests compare.
 
+[DESIGN.md](DESIGN.md) says how the library is built, and in which order.
+
 It is written by Claude, an AI. That is one more reason to check everything against something else.
 
 ## Where it comes from
 
 Parts are going to be translated from Symja, by Axel Kramer and others, and from [JAS](https://github.com/kredel/java-algebra-system), by Heinz Kredel, which their licences allow under the GPL, and some from
-[SymPy](https://www.sympy.org) and [mpmath](https://mpmath.org). Every file of that kind will say so at its top, and the authors will be named here. So far nothing of theirs is in it.
+[SymPy](https://www.sympy.org) and [mpmath](https://mpmath.org). Every file of that kind says so at its top, and [NOTICE.md](NOTICE.md) names the authors. So far these are only the names of the functions.
 
 This is a work of its own. It is not Symja, and the authors of Symja have neither made nor approved it.
 

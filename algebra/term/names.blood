@@ -1,0 +1,1195 @@
+/// The names that the library knows, by number. Written by `tools/names.py` from `names.txt`: change that one. The names and their marks are those of Symja.
+namespace algebra
+
+pub const ABS: u32 = 0
+pub const ABS_ARG: u32 = 1
+pub const ABSOLUTE_TIMING: u32 = 2
+pub const ACCUMULATE: u32 = 3
+pub const ACCURACY: u32 = 4
+pub const A_COS: u32 = 5
+pub const A_COSH: u32 = 6
+pub const ADD_TO: u32 = 7
+pub const ALGEBRAICS: u32 = 8
+pub const ALL: u32 = 9
+pub const ALTERNATIVES: u32 = 10
+pub const AND: u32 = 11
+pub const APART: u32 = 12
+pub const APPEND: u32 = 13
+pub const APPEND_TO: u32 = 14
+pub const APPLY: u32 = 15
+pub const ARC_COS: u32 = 16
+pub const ARC_COSH: u32 = 17
+pub const ARC_COT: u32 = 18
+pub const ARC_COTH: u32 = 19
+pub const ARC_CSC: u32 = 20
+pub const ARC_CSCH: u32 = 21
+pub const ARC_SEC: u32 = 22
+pub const ARC_SECH: u32 = 23
+pub const ARC_SIN: u32 = 24
+pub const ARC_SINH: u32 = 25
+pub const ARC_TAN: u32 = 26
+pub const ARC_TANH: u32 = 27
+pub const ARG: u32 = 28
+pub const ARRAY: u32 = 29
+pub const ARRAY_DEPTH: u32 = 30
+pub const ARRAY_Q: u32 = 31
+pub const A_SIN: u32 = 32
+pub const A_SINH: u32 = 33
+pub const ASSUMING: u32 = 34
+pub const ASSUMPTIONS: u32 = 35
+pub const A_TAN: u32 = 36
+pub const A_TANH: u32 = 37
+pub const ATOM_Q: u32 = 38
+pub const ATTRIBUTES: u32 = 39
+pub const AUTOMATIC: u32 = 40
+pub const BEGIN: u32 = 41
+pub const BEGIN_PACKAGE: u32 = 42
+pub const BELL_B: u32 = 43
+pub const BERNOULLI_B: u32 = 44
+pub const BESSEL_I: u32 = 45
+pub const BESSEL_J: u32 = 46
+pub const BESSEL_K: u32 = 47
+pub const BESSEL_Y: u32 = 48
+pub const BETA: u32 = 49
+pub const BINOMIAL: u32 = 50
+pub const BLANK: u32 = 51
+pub const BLANK_NULL_SEQUENCE: u32 = 52
+pub const BLANK_SEQUENCE: u32 = 53
+pub const BLOCK: u32 = 54
+pub const BOOLE: u32 = 55
+pub const BOOLEAN_CONVERT: u32 = 56
+pub const BOOLEAN_MINIMIZE: u32 = 57
+pub const BOOLEANS: u32 = 58
+pub const BREAK: u32 = 59
+pub const CANCEL: u32 = 60
+pub const CARTESIAN_PRODUCT: u32 = 61
+pub const CASES: u32 = 62
+pub const CATALAN: u32 = 63
+pub const CATALAN_NUMBER: u32 = 64
+pub const CATCH: u32 = 65
+pub const CEILING: u32 = 66
+pub const C_FORM: u32 = 67
+pub const CHARACTERISTIC_POLYNOMIAL: u32 = 68
+pub const CHARACTERS: u32 = 69
+pub const CHEBYSHEV_T: u32 = 70
+pub const CHEBYSHEV_U: u32 = 71
+pub const CHECK: u32 = 72
+pub const CHESSBOARD_DISTANCE: u32 = 73
+pub const CHOP: u32 = 74
+pub const CLEAR: u32 = 75
+pub const CLEAR_ALL: u32 = 76
+pub const CLEAR_ATTRIBUTES: u32 = 77
+pub const COEFFICIENT: u32 = 78
+pub const COEFFICIENT_LIST: u32 = 79
+pub const COLLECT: u32 = 80
+pub const COLON: u32 = 81
+pub const COMPILE: u32 = 82
+pub const COMPLEMENT: u32 = 83
+pub const COMPLEX: u32 = 84
+pub const COMPLEXES: u32 = 85
+pub const COMPLEX_EXPAND: u32 = 86
+pub const COMPLEX_INFINITY: u32 = 87
+pub const COMPOSE_LIST: u32 = 88
+pub const COMPOSITION: u32 = 89
+pub const COMPOUND_EXPRESSION: u32 = 90
+pub const CONDITION: u32 = 91
+pub const CONJUGATE: u32 = 92
+pub const CONJUGATE_TRANSPOSE: u32 = 93
+pub const CONSTANT_ARRAY: u32 = 94
+pub const CONTEXT: u32 = 95
+pub const CONTINUE: u32 = 96
+pub const CONTINUED_FRACTION: u32 = 97
+pub const COPRIME_Q: u32 = 98
+pub const COS: u32 = 99
+pub const COSH: u32 = 100
+pub const COSH_INTEGRAL: u32 = 101
+pub const COS_INTEGRAL: u32 = 102
+pub const COT: u32 = 103
+pub const COTH: u32 = 104
+pub const COUNT: u32 = 105
+pub const CROSS: u32 = 106
+pub const CSC: u32 = 107
+pub const CSCH: u32 = 108
+pub const CUBE_ROOT: u32 = 109
+pub const CURL: u32 = 110
+pub const DERIVE: u32 = 111
+pub const DECREMENT: u32 = 112
+pub const DEFAULT: u32 = 113
+pub const DEFER: u32 = 114
+pub const DEFINITION: u32 = 115
+pub const DEGREE: u32 = 116
+pub const DELETE: u32 = 117
+pub const DELETE_CASES: u32 = 118
+pub const DELETE_DUPLICATES: u32 = 119
+pub const DENOMINATOR: u32 = 120
+pub const DEPTH: u32 = 121
+pub const DERIVATIVE: u32 = 122
+pub const DET: u32 = 123
+pub const DIAGONAL_MATRIX: u32 = 124
+pub const DIFF: u32 = 125
+pub const DIGIT_Q: u32 = 126
+pub const DIMENSIONS: u32 = 127
+pub const DIRAC_DELTA: u32 = 128
+pub const DIRECTED_INFINITY: u32 = 129
+pub const DIRECTION: u32 = 130
+pub const DISCRETE_DELTA: u32 = 131
+pub const DISCRIMINANT: u32 = 132
+pub const DISTRIBUTE: u32 = 133
+pub const DIVERGENCE: u32 = 134
+pub const DIVIDE: u32 = 135
+pub const DIVIDE_BY: u32 = 136
+pub const DIVISIBLE: u32 = 137
+pub const DIVISORS: u32 = 138
+pub const DIVISOR_SIGMA: u32 = 139
+pub const DO: u32 = 140
+pub const DOT: u32 = 141
+pub const DROP: u32 = 142
+pub const D_SOLVE: u32 = 143
+pub const DT: u32 = 144
+pub const EULER: u32 = 145
+pub const EIGENVALUES: u32 = 146
+pub const EIGENVECTORS: u32 = 147
+pub const ELEMENT: u32 = 148
+pub const ELIMINATE: u32 = 149
+pub const ELLIPTIC_E: u32 = 150
+pub const ELLIPTIC_F: u32 = 151
+pub const ELLIPTIC_K: u32 = 152
+pub const ELLIPTIC_PI: u32 = 153
+pub const END: u32 = 154
+pub const END_PACKAGE: u32 = 155
+pub const EQUAL: u32 = 156
+pub const EQUIVALENT: u32 = 157
+pub const ERF: u32 = 158
+pub const ERFC: u32 = 159
+pub const ERFI: u32 = 160
+pub const EUCLIDIAN_DISTANCE: u32 = 161
+pub const EULER_E: u32 = 162
+pub const EULER_GAMMA: u32 = 163
+pub const EULER_PHI: u32 = 164
+pub const EVAL_F: u32 = 165
+pub const EVALUATE: u32 = 166
+pub const EVEN_Q: u32 = 167
+pub const EXCEPT: u32 = 168
+pub const EXP: u32 = 169
+pub const EXPAND: u32 = 170
+pub const EXPAND_ALL: u32 = 171
+pub const EXP_INTEGRAL_E: u32 = 172
+pub const EXP_INTEGRAL_EI: u32 = 173
+pub const EXPONENT: u32 = 174
+pub const EXP_TO_TRIG: u32 = 175
+pub const EXTENDED_GCD: u32 = 176
+pub const EXTENSION: u32 = 177
+pub const EXTRACT: u32 = 178
+pub const FACTOR: u32 = 179
+pub const FACTORIAL: u32 = 180
+pub const FACTORIAL2: u32 = 181
+pub const FACTOR_INTEGER: u32 = 182
+pub const FACTOR_LIST: u32 = 183
+pub const FACTOR_SQUARE_FREE: u32 = 184
+pub const FACTOR_SQUARE_FREE_LIST: u32 = 185
+pub const FACTOR_TERMS: u32 = 186
+pub const FALSE: u32 = 187
+pub const FIBONACCI: u32 = 188
+pub const FIND_ROOT: u32 = 189
+pub const FIRST: u32 = 190
+pub const FIT: u32 = 191
+pub const FIXED_POINT: u32 = 192
+pub const FIXED_POINT_LIST: u32 = 193
+pub const FLAT: u32 = 194
+pub const FLATTEN: u32 = 195
+pub const FLOOR: u32 = 196
+pub const FOLD: u32 = 197
+pub const FOLD_LIST: u32 = 198
+pub const FOR: u32 = 199
+pub const FRACTIONAL_PART: u32 = 200
+pub const FREE_Q: u32 = 201
+pub const FRESNEL_C: u32 = 202
+pub const FRESNEL_S: u32 = 203
+pub const FROBENIUS_SOLVE: u32 = 204
+pub const FROM_CHARACTER_CODE: u32 = 205
+pub const FROM_CONTINUED_FRACTION: u32 = 206
+pub const FULL_FORM: u32 = 207
+pub const FULL_SIMPLIFY: u32 = 208
+pub const FUNCTION: u32 = 209
+pub const GAMMA: u32 = 210
+pub const GCD: u32 = 211
+pub const GEGENBAUER_C: u32 = 212
+pub const GENERATE_CONDITIONS: u32 = 213
+pub const GEOMETRIC_MEAN: u32 = 214
+pub const GET: u32 = 215
+pub const GLAISHER: u32 = 216
+pub const GOLDEN_RATIO: u32 = 217
+pub const GRAPHICS: u32 = 218
+pub const GREATER: u32 = 219
+pub const GREATER_EQUAL: u32 = 220
+pub const GROEBNER_BASIS: u32 = 221
+pub const HARMONIC_NUMBER: u32 = 222
+pub const HAVERSINE: u32 = 223
+pub const HEAD: u32 = 224
+pub const HEADS: u32 = 225
+pub const HEAVISIDE_THETA: u32 = 226
+pub const HERMITE_H: u32 = 227
+pub const HILBERT_MATRIX: u32 = 228
+pub const HOLD: u32 = 229
+pub const HOLD_ALL: u32 = 230
+pub const HOLD_FIRST: u32 = 231
+pub const HOLD_FORM: u32 = 232
+pub const HOLD_PATTERN: u32 = 233
+pub const HOLD_REST: u32 = 234
+pub const HORNER: u32 = 235
+pub const HORNER_FORM: u32 = 236
+pub const HURWITZ_ZETA: u32 = 237
+pub const HYPERGEOMETRIC0_F1: u32 = 238
+pub const HYPERGEOMETRIC1_F1: u32 = 239
+pub const HYPERGEOMETRIC2_F1: u32 = 240
+pub const HYPERGEOMETRIC_PFQ: u32 = 241
+pub const IDENTITY: u32 = 242
+pub const IDENTITY_MATRIX: u32 = 243
+pub const IF: u32 = 244
+pub const IM: u32 = 245
+pub const IMPLIES: u32 = 246
+pub const INCREMENT: u32 = 247
+pub const INDETERMINATE: u32 = 248
+pub const INFINITY: u32 = 249
+pub const INNER: u32 = 250
+pub const INPUT_FORM: u32 = 251
+pub const INSERT: u32 = 252
+pub const INT: u32 = 253
+pub const INTEGER: u32 = 254
+pub const INTEGER_EXPONENT: u32 = 255
+pub const INTEGER_PART: u32 = 256
+pub const INTEGER_PARTITIONS: u32 = 257
+pub const INTEGER_Q: u32 = 258
+pub const INTEGERS: u32 = 259
+pub const INTEGRATE: u32 = 260
+pub const INTERPOLATING_FUNCTION: u32 = 261
+pub const INTERPOLATING_POLYNOMIAL: u32 = 262
+pub const INTERSECTION: u32 = 263
+pub const INVERSE: u32 = 264
+pub const INVERSE_ERF: u32 = 265
+pub const INVERSE_ERFC: u32 = 266
+pub const INVERSE_FUNCTION: u32 = 267
+pub const INVERSE_HAVERSINE: u32 = 268
+pub const JACOBI_MATRIX: u32 = 269
+pub const JACOBI_P: u32 = 270
+pub const JACOBI_SYMBOL: u32 = 271
+pub const JAVA_FORM: u32 = 272
+pub const JOIN: u32 = 273
+pub const KHINCHIN: u32 = 274
+pub const K_ORDERLESS_PARTITIONS: u32 = 275
+pub const K_PARTITIONS: u32 = 276
+pub const KRONECKER_DELTA: u32 = 277
+pub const KRONECKER_PRODUCT: u32 = 278
+pub const LAGUERRE_L: u32 = 279
+pub const LAMBERT_W: u32 = 280
+pub const LAPLACE_TRANSFORM: u32 = 281
+pub const LAST: u32 = 282
+pub const LCM: u32 = 283
+pub const LEAF_COUNT: u32 = 284
+pub const LEGENDRE_P: u32 = 285
+pub const LEGENDRE_Q: u32 = 286
+pub const LENGTH: u32 = 287
+pub const LESS: u32 = 288
+pub const LESS_EQUAL: u32 = 289
+pub const LETTER_Q: u32 = 290
+pub const LEVEL: u32 = 291
+pub const LIMIT: u32 = 292
+pub const LINE: u32 = 293
+pub const LINEAR_PROGRAMMING: u32 = 294
+pub const LINEAR_SOLVE: u32 = 295
+pub const LIST: u32 = 296
+pub const LISTABLE: u32 = 297
+pub const LIST_Q: u32 = 298
+pub const LN: u32 = 299
+pub const LOG: u32 = 300
+pub const LOG10: u32 = 301
+pub const LOG2: u32 = 302
+pub const LOG_GAMMA: u32 = 303
+pub const LOGICAL_EXPAND: u32 = 304
+pub const LOG_INTEGRAL: u32 = 305
+pub const LONGEST: u32 = 306
+pub const LOWER_CASE_Q: u32 = 307
+pub const LUCAS_L: u32 = 308
+pub const LU_DECOMPOSITION: u32 = 309
+pub const MACHINE_PRECISION: u32 = 310
+pub const MANHATTAN_DISTANCE: u32 = 311
+pub const MAP: u32 = 312
+pub const MAP_ALL: u32 = 313
+pub const MAP_AT: u32 = 314
+pub const MAP_INDEXED: u32 = 315
+pub const MAP_THREAD: u32 = 316
+pub const MATCH_Q: u32 = 317
+pub const MATH_ML_FORM: u32 = 318
+pub const MATRIX_FORM: u32 = 319
+pub const MATRIX_POWER: u32 = 320
+pub const MATRIX_Q: u32 = 321
+pub const MATRIX_RANK: u32 = 322
+pub const MAX: u32 = 323
+pub const MAX_ITERATIONS: u32 = 324
+pub const MEAN: u32 = 325
+pub const MEDIAN: u32 = 326
+pub const MEMBER_Q: u32 = 327
+pub const MESSAGE: u32 = 328
+pub const MESSAGE_NAME: u32 = 329
+pub const METHOD: u32 = 330
+pub const MIN: u32 = 331
+pub const MINORS: u32 = 332
+pub const MINUS: u32 = 333
+pub const MOD: u32 = 334
+pub const MODULE: u32 = 335
+pub const MODULUS: u32 = 336
+pub const MOEBIUS_MU: u32 = 337
+pub const MONOMIAL_LIST: u32 = 338
+pub const MOST: u32 = 339
+pub const MULTINOMIAL: u32 = 340
+pub const NUMERIC: u32 = 341
+pub const NAMES: u32 = 342
+pub const NAND: u32 = 343
+pub const NEGATIVE: u32 = 344
+pub const NEST: u32 = 345
+pub const NEST_LIST: u32 = 346
+pub const NEST_WHILE: u32 = 347
+pub const NEST_WHILE_LIST: u32 = 348
+pub const NEXT_PRIME: u32 = 349
+pub const N_FOURIER_TRANSFORM: u32 = 350
+pub const N_INTEGRATE: u32 = 351
+pub const N_MAXIMIZE: u32 = 352
+pub const N_MINIMIZE: u32 = 353
+pub const NON_COMMUTATIVE_MULTIPLY: u32 = 354
+pub const NONE: u32 = 355
+pub const NON_NEGATIVE: u32 = 356
+pub const NON_POSITIVE: u32 = 357
+pub const NOR: u32 = 358
+pub const NORM: u32 = 359
+pub const NORMAL: u32 = 360
+pub const NORMALIZE: u32 = 361
+pub const NOT: u32 = 362
+pub const N_PRODUCT: u32 = 363
+pub const N_ROOTS: u32 = 364
+pub const N_SOLVE: u32 = 365
+pub const N_SUM: u32 = 366
+pub const NTH_ROOT: u32 = 367
+pub const NULL: u32 = 368
+pub const NULL_SPACE: u32 = 369
+pub const NUMBER_Q: u32 = 370
+pub const NUMERATOR: u32 = 371
+pub const NUMERIC_FUNCTION: u32 = 372
+pub const NUMERIC_Q: u32 = 373
+pub const ODD_Q: u32 = 374
+pub const ONE_IDENTITY: u32 = 375
+pub const OPTION: u32 = 376
+pub const OPTIONAL: u32 = 377
+pub const OPTIONS: u32 = 378
+pub const OPTIONS_PATTERN: u32 = 379
+pub const OR: u32 = 380
+pub const ORDER: u32 = 381
+pub const ORDERED_Q: u32 = 382
+pub const ORDERLESS: u32 = 383
+pub const OUT: u32 = 384
+pub const OUTER: u32 = 385
+pub const OUTPUT_FORM: u32 = 386
+pub const PACKAGE: u32 = 387
+pub const PAD_LEFT: u32 = 388
+pub const PAD_RIGHT: u32 = 389
+pub const PARAMETRIC_PLOT: u32 = 390
+pub const PART: u32 = 391
+pub const PARTITION: u32 = 392
+pub const PARTITIONS_P: u32 = 393
+pub const PARTITIONS_Q: u32 = 394
+pub const PATTERN: u32 = 395
+pub const PATTERN_SEQUENCE: u32 = 396
+pub const PATTERN_TEST: u32 = 397
+pub const PERMUTATIONS: u32 = 398
+pub const PI: u32 = 399
+pub const PIECEWISE: u32 = 400
+pub const PLOT: u32 = 401
+pub const PLUS: u32 = 402
+pub const POCHHAMMER: u32 = 403
+pub const POLY_GAMMA: u32 = 404
+pub const POLY_LOG: u32 = 405
+pub const POLYNOMIAL_EXTENDED_GCD: u32 = 406
+pub const POLYNOMIAL_GCD: u32 = 407
+pub const POLYNOMIAL_LCM: u32 = 408
+pub const POLYNOMIAL_Q: u32 = 409
+pub const POLYNOMIAL_QUOTIENT: u32 = 410
+pub const POLYNOMIAL_QUOTIENT_REMAINDER: u32 = 411
+pub const POLYNOMIAL_REMAINDER: u32 = 412
+pub const POSITION: u32 = 413
+pub const POSITIVE: u32 = 414
+pub const POSSIBLE_ZERO_Q: u32 = 415
+pub const POWER: u32 = 416
+pub const POWER_EXPAND: u32 = 417
+pub const POWER_MOD: u32 = 418
+pub const PRECISION: u32 = 419
+pub const PRE_DECREMENT: u32 = 420
+pub const PRE_INCREMENT: u32 = 421
+pub const PREPEND: u32 = 422
+pub const PREPEND_TO: u32 = 423
+pub const PRIME: u32 = 424
+pub const PRIME_PI: u32 = 425
+pub const PRIME_Q: u32 = 426
+pub const PRIMES: u32 = 427
+pub const PRIMITIVE_ROOTS: u32 = 428
+pub const PRINT: u32 = 429
+pub const PRODUCT: u32 = 430
+pub const PRODUCT_LOG: u32 = 431
+pub const QUIET: u32 = 432
+pub const QUOTIENT: u32 = 433
+pub const QUOTIENT_REMAINDER: u32 = 434
+pub const RANDOM_INTEGER: u32 = 435
+pub const RANDOM_REAL: u32 = 436
+pub const RANDOM_SAMPLE: u32 = 437
+pub const RANGE: u32 = 438
+pub const RATIONAL: u32 = 439
+pub const RATIONALIZE: u32 = 440
+pub const RATIONALS: u32 = 441
+pub const RE: u32 = 442
+pub const REAL: u32 = 443
+pub const REALS: u32 = 444
+pub const REAP: u32 = 445
+pub const REDUCE: u32 = 446
+pub const REFINE: u32 = 447
+pub const RE_IM: u32 = 448
+pub const RELEASE_HOLD: u32 = 449
+pub const REMOVE: u32 = 450
+pub const REPEATED: u32 = 451
+pub const REPEATED_NULL: u32 = 452
+pub const REPLACE: u32 = 453
+pub const REPLACE_ALL: u32 = 454
+pub const REPLACE_PART: u32 = 455
+pub const REPLACE_REPEATED: u32 = 456
+pub const REST: u32 = 457
+pub const RESULTANT: u32 = 458
+pub const RETURN: u32 = 459
+pub const REVERSE: u32 = 460
+pub const RIFFLE: u32 = 461
+pub const ROOT: u32 = 462
+pub const ROOT_INTERVALS: u32 = 463
+pub const ROOT_OF: u32 = 464
+pub const ROOTS: u32 = 465
+pub const ROTATE_LEFT: u32 = 466
+pub const ROTATE_RIGHT: u32 = 467
+pub const ROUND: u32 = 468
+pub const ROW_REDUCE: u32 = 469
+pub const RULE: u32 = 470
+pub const RULE_DELAYED: u32 = 471
+pub const SAME_Q: u32 = 472
+pub const SCAN: u32 = 473
+pub const SEC: u32 = 474
+pub const SECH: u32 = 475
+pub const SELECT: u32 = 476
+pub const SEQUENCE: u32 = 477
+pub const SERIES: u32 = 478
+pub const SERIES_COEFFICIENT: u32 = 479
+pub const SERIES_DATA: u32 = 480
+pub const SET: u32 = 481
+pub const SET_ATTRIBUTES: u32 = 482
+pub const SET_DELAYED: u32 = 483
+pub const SET_PRECISION: u32 = 484
+pub const SHORTEST: u32 = 485
+pub const SHOW: u32 = 486
+pub const SIGN: u32 = 487
+pub const SIGN_CMP: u32 = 488
+pub const SIMPLIFY: u32 = 489
+pub const SIN: u32 = 490
+pub const SINC: u32 = 491
+pub const SINGULAR_VALUE_DECOMPOSITION: u32 = 492
+pub const SINH: u32 = 493
+pub const SINH_INTEGRAL: u32 = 494
+pub const SIN_INTEGRAL: u32 = 495
+pub const SLOT: u32 = 496
+pub const SLOT_SEQUENCE: u32 = 497
+pub const SOLVE: u32 = 498
+pub const SORT: u32 = 499
+pub const SORT_BY: u32 = 500
+pub const SOW: u32 = 501
+pub const SPAN: u32 = 502
+pub const SPHERICAL_HARMONIC_Y: u32 = 503
+pub const SQRT: u32 = 504
+pub const SQUARED_EUCLIDIAN_DISTANCE: u32 = 505
+pub const SQUARE_FREE_Q: u32 = 506
+pub const STANDARD_DEVIATION: u32 = 507
+pub const STIRLING_S1: u32 = 508
+pub const STIRLING_S2: u32 = 509
+pub const STRING: u32 = 510
+pub const STRING_DROP: u32 = 511
+pub const STRING_JOIN: u32 = 512
+pub const STRING_LENGTH: u32 = 513
+pub const STRING_Q: u32 = 514
+pub const STRING_TAKE: u32 = 515
+pub const SUBFACTORIAL: u32 = 516
+pub const SUBSCRIPT: u32 = 517
+pub const SUBSETS: u32 = 518
+pub const SUBSUPERSCRIPT: u32 = 519
+pub const SUBTRACT: u32 = 520
+pub const SUBTRACT_FROM: u32 = 521
+pub const SUM: u32 = 522
+pub const SUPERSCRIPT: u32 = 523
+pub const SURD: u32 = 524
+pub const SWITCH: u32 = 525
+pub const SYMBOL: u32 = 526
+pub const SYNTAX_LENGTH: u32 = 527
+pub const SYNTAX_Q: u32 = 528
+pub const TABLE: u32 = 529
+pub const TAG_SET: u32 = 530
+pub const TAKE: u32 = 531
+pub const TAN: u32 = 532
+pub const TANH: u32 = 533
+pub const TAYLOR: u32 = 534
+pub const TE_X_FORM: u32 = 535
+pub const THREAD: u32 = 536
+pub const THROUGH: u32 = 537
+pub const THROW: u32 = 538
+pub const TIME_CONSTRAINED: u32 = 539
+pub const TIMES: u32 = 540
+pub const TIMES_BY: u32 = 541
+pub const TIMING: u32 = 542
+pub const TO_CHARACTER_CODE: u32 = 543
+pub const TO_EXPRESSION: u32 = 544
+pub const TOGETHER: u32 = 545
+pub const TO_STRING: u32 = 546
+pub const TOTAL: u32 = 547
+pub const TO_UNICODE: u32 = 548
+pub const TR: u32 = 549
+pub const TRACE: u32 = 550
+pub const TRANSPOSE: u32 = 551
+pub const TREE_FORM: u32 = 552
+pub const TRIG_EXPAND: u32 = 553
+pub const TRIG_FACTOR: u32 = 554
+pub const TRIG_REDUCE: u32 = 555
+pub const TRIG_TO_EXP: u32 = 556
+pub const TRUE: u32 = 557
+pub const TRUE_Q: u32 = 558
+pub const TRUNC: u32 = 559
+pub const TUPLES: u32 = 560
+pub const UNDEFINED: u32 = 561
+pub const UNEQUAL: u32 = 562
+pub const UNEVALUATED: u32 = 563
+pub const UNION: u32 = 564
+pub const UNIQUE: u32 = 565
+pub const UNIT_STEP: u32 = 566
+pub const UNIT_VECTOR: u32 = 567
+pub const UNSAME_Q: u32 = 568
+pub const UNSET: u32 = 569
+pub const UPPER_CASE_Q: u32 = 570
+pub const UP_SET: u32 = 571
+pub const UP_SET_DELAYED: u32 = 572
+pub const VALUE_Q: u32 = 573
+pub const VANDERMONDE_MATRIX: u32 = 574
+pub const VARIABLES: u32 = 575
+pub const VARIANCE: u32 = 576
+pub const VECTOR_ANGLE: u32 = 577
+pub const VECTOR_Q: u32 = 578
+pub const VERBATIM: u32 = 579
+pub const WHICH: u32 = 580
+pub const WHILE: u32 = 581
+pub const WITH: u32 = 582
+pub const WORKING_PRECISION: u32 = 583
+pub const XOR: u32 = 584
+pub const ZERO_Q: u32 = 585
+pub const ZETA: u32 = 586
+const KNOWN: u32 = 587
+
+/// What a name does with its arguments.
+pub const IS_FLAT: u32 = 1
+pub const IS_ORDERLESS: u32 = 2
+pub const IS_ONE_IDENTITY: u32 = 4
+pub const IS_LISTABLE: u32 = 8
+pub const IS_NUMERIC_FUNCTION: u32 = 16
+pub const IS_HOLD_FIRST: u32 = 32
+pub const IS_HOLD_REST: u32 = 64
+pub const IS_HOLD_ALL_COMPLETE: u32 = 128
+pub const IS_SEQUENCE_HOLD: u32 = 256
+pub const IS_N_HOLD_FIRST: u32 = 512
+pub const IS_N_HOLD_REST: u32 = 1024
+pub const IS_CONSTANT: u32 = 2048
+
+const KNOWN_NAMES: [(str, u32); 587] = [
+    ("Abs", 24),
+    ("AbsArg", 8),
+    ("AbsoluteTiming", 352),
+    ("Accumulate", 0),
+    ("Accuracy", 0),
+    ("ACos", 24),
+    ("ACosh", 24),
+    ("AddTo", 32),
+    ("Algebraics", 0),
+    ("All", 0),
+    ("Alternatives", 0),
+    ("And", 101),
+    ("Apart", 8),
+    ("Append", 0),
+    ("AppendTo", 32),
+    ("Apply", 0),
+    ("ArcCos", 24),
+    ("ArcCosh", 24),
+    ("ArcCot", 24),
+    ("ArcCoth", 24),
+    ("ArcCsc", 24),
+    ("ArcCsch", 24),
+    ("ArcSec", 24),
+    ("ArcSech", 24),
+    ("ArcSin", 24),
+    ("ArcSinh", 24),
+    ("ArcTan", 24),
+    ("ArcTanh", 24),
+    ("Arg", 24),
+    ("Array", 96),
+    ("ArrayDepth", 0),
+    ("ArrayQ", 0),
+    ("ASin", 24),
+    ("ASinh", 24),
+    ("Assuming", 64),
+    ("Assumptions", 0),
+    ("ATan", 24),
+    ("ATanh", 24),
+    ("AtomQ", 0),
+    ("Attributes", 104),
+    ("Automatic", 0),
+    ("Begin", 96),
+    ("BeginPackage", 0),
+    ("BellB", 8),
+    ("BernoulliB", 24),
+    ("BesselI", 24),
+    ("BesselJ", 24),
+    ("BesselK", 24),
+    ("BesselY", 24),
+    ("Beta", 24),
+    ("Binomial", 24),
+    ("Blank", 96),
+    ("BlankNullSequence", 96),
+    ("BlankSequence", 96),
+    ("Block", 96),
+    ("Boole", 8),
+    ("BooleanConvert", 8),
+    ("BooleanMinimize", 8),
+    ("Booleans", 0),
+    ("Break", 96),
+    ("Cancel", 8),
+    ("CartesianProduct", 0),
+    ("Cases", 96),
+    ("Catalan", 2048),
+    ("CatalanNumber", 24),
+    ("Catch", 32),
+    ("Ceiling", 88),
+    ("CForm", 96),
+    ("CharacteristicPolynomial", 0),
+    ("Characters", 8),
+    ("ChebyshevT", 24),
+    ("ChebyshevU", 24),
+    ("Check", 0),
+    ("ChessboardDistance", 0),
+    ("Chop", 0),
+    ("Clear", 96),
+    ("ClearAll", 96),
+    ("ClearAttributes", 0),
+    ("Coefficient", 8),
+    ("CoefficientList", 0),
+    ("Collect", 0),
+    ("Colon", 0),
+    ("Compile", 96),
+    ("Complement", 0),
+    ("Complex", 112),
+    ("Complexes", 0),
+    ("ComplexExpand", 0),
+    ("ComplexInfinity", 0),
+    ("ComposeList", 0),
+    ("Composition", 5),
+    ("CompoundExpression", 96),
+    ("Condition", 96),
+    ("Conjugate", 24),
+    ("ConjugateTranspose", 0),
+    ("ConstantArray", 96),
+    ("Context", 32),
+    ("Continue", 0),
+    ("ContinuedFraction", 8),
+    ("CoprimeQ", 8),
+    ("Cos", 24),
+    ("Cosh", 24),
+    ("CoshIntegral", 24),
+    ("CosIntegral", 24),
+    ("Cot", 24),
+    ("Coth", 24),
+    ("Count", 0),
+    ("Cross", 0),
+    ("Csc", 24),
+    ("Csch", 24),
+    ("CubeRoot", 24),
+    ("Curl", 0),
+    ("D", 0),
+    ("Decrement", 32),
+    ("Default", 0),
+    ("Defer", 96),
+    ("Definition", 96),
+    ("Degree", 2048),
+    ("Delete", 0),
+    ("DeleteCases", 96),
+    ("DeleteDuplicates", 0),
+    ("Denominator", 8),
+    ("Depth", 0),
+    ("Derivative", 1536),
+    ("Det", 0),
+    ("DiagonalMatrix", 0),
+    ("Diff", 0),
+    ("DigitQ", 0),
+    ("Dimensions", 0),
+    ("DiracDelta", 10),
+    ("DirectedInfinity", 8),
+    ("Direction", 0),
+    ("DiscreteDelta", 114),
+    ("Discriminant", 8),
+    ("Distribute", 0),
+    ("Divergence", 0),
+    ("Divide", 120),
+    ("DivideBy", 32),
+    ("Divisible", 8),
+    ("Divisors", 8),
+    ("DivisorSigma", 8),
+    ("Do", 96),
+    ("Dot", 5),
+    ("Drop", 1024),
+    ("DSolve", 0),
+    ("Dt", 0),
+    ("E", 2048),
+    ("Eigenvalues", 0),
+    ("Eigenvectors", 0),
+    ("Element", 0),
+    ("Eliminate", 0),
+    ("EllipticE", 24),
+    ("EllipticF", 24),
+    ("EllipticK", 24),
+    ("EllipticPi", 24),
+    ("End", 96),
+    ("EndPackage", 96),
+    ("Equal", 0),
+    ("Equivalent", 2),
+    ("Erf", 24),
+    ("Erfc", 24),
+    ("Erfi", 24),
+    ("EuclidianDistance", 0),
+    ("EulerE", 8),
+    ("EulerGamma", 2048),
+    ("EulerPhi", 8),
+    ("EvalF", 0),
+    ("Evaluate", 0),
+    ("EvenQ", 8),
+    ("Except", 0),
+    ("Exp", 24),
+    ("Expand", 0),
+    ("ExpandAll", 0),
+    ("ExpIntegralE", 24),
+    ("ExpIntegralEi", 24),
+    ("Exponent", 8),
+    ("ExpToTrig", 8),
+    ("ExtendedGCD", 8),
+    ("Extension", 0),
+    ("Extract", 1024),
+    ("Factor", 8),
+    ("Factorial", 24),
+    ("Factorial2", 24),
+    ("FactorInteger", 8),
+    ("FactorList", 0),
+    ("FactorSquareFree", 8),
+    ("FactorSquareFreeList", 8),
+    ("FactorTerms", 0),
+    ("False", 0),
+    ("Fibonacci", 24),
+    ("FindRoot", 0),
+    ("First", 64),
+    ("Fit", 0),
+    ("FixedPoint", 0),
+    ("FixedPointList", 0),
+    ("Flat", 0),
+    ("Flatten", 96),
+    ("Floor", 88),
+    ("Fold", 0),
+    ("FoldList", 0),
+    ("For", 96),
+    ("FractionalPart", 1560),
+    ("FreeQ", 0),
+    ("FresnelC", 24),
+    ("FresnelS", 24),
+    ("FrobeniusSolve", 0),
+    ("FromCharacterCode", 0),
+    ("FromContinuedFraction", 0),
+    ("FullForm", 0),
+    ("FullSimplify", 0),
+    ("Function", 96),
+    ("Gamma", 24),
+    ("GCD", 15),
+    ("GegenbauerC", 24),
+    ("GenerateConditions", 0),
+    ("GeometricMean", 0),
+    ("Get", 0),
+    ("Glaisher", 2048),
+    ("GoldenRatio", 2048),
+    ("Graphics", 0),
+    ("Greater", 0),
+    ("GreaterEqual", 0),
+    ("GroebnerBasis", 0),
+    ("HarmonicNumber", 24),
+    ("Haversine", 24),
+    ("Head", 0),
+    ("Heads", 0),
+    ("HeavisideTheta", 26),
+    ("HermiteH", 24),
+    ("HilbertMatrix", 0),
+    ("Hold", 96),
+    ("HoldAll", 0),
+    ("HoldFirst", 0),
+    ("HoldForm", 96),
+    ("HoldPattern", 96),
+    ("HoldRest", 0),
+    ("Horner", 0),
+    ("HornerForm", 0),
+    ("HurwitzZeta", 24),
+    ("Hypergeometric0F1", 24),
+    ("Hypergeometric1F1", 24),
+    ("Hypergeometric2F1", 24),
+    ("HypergeometricPFQ", 16),
+    ("Identity", 0),
+    ("IdentityMatrix", 0),
+    ("If", 96),
+    ("Im", 24),
+    ("Implies", 96),
+    ("Increment", 32),
+    ("Indeterminate", 0),
+    ("Infinity", 0),
+    ("Inner", 0),
+    ("InputForm", 0),
+    ("Insert", 0),
+    ("Int", 96),
+    ("Integer", 0),
+    ("IntegerExponent", 8),
+    ("IntegerPart", 24),
+    ("IntegerPartitions", 0),
+    ("IntegerQ", 0),
+    ("Integers", 0),
+    ("Integrate", 96),
+    ("InterpolatingFunction", 0),
+    ("InterpolatingPolynomial", 0),
+    ("Intersection", 5),
+    ("Inverse", 0),
+    ("InverseErf", 24),
+    ("InverseErfc", 16),
+    ("InverseFunction", 1536),
+    ("InverseHaversine", 24),
+    ("JacobiMatrix", 0),
+    ("JacobiP", 24),
+    ("JacobiSymbol", 8),
+    ("JavaForm", 0),
+    ("Join", 5),
+    ("Khinchin", 2048),
+    ("KOrderlessPartitions", 0),
+    ("KPartitions", 0),
+    ("KroneckerDelta", 114),
+    ("KroneckerProduct", 5),
+    ("LaguerreL", 24),
+    ("LambertW", 8),
+    ("LaplaceTransform", 0),
+    ("Last", 64),
+    ("LCM", 11),
+    ("LeafCount", 0),
+    ("LegendreP", 24),
+    ("LegendreQ", 24),
+    ("Length", 0),
+    ("Less", 0),
+    ("LessEqual", 0),
+    ("LetterQ", 0),
+    ("Level", 0),
+    ("Limit", 1536),
+    ("Line", 0),
+    ("LinearProgramming", 0),
+    ("LinearSolve", 0),
+    ("List", 0),
+    ("Listable", 0),
+    ("ListQ", 0),
+    ("Ln", 24),
+    ("Log", 24),
+    ("Log10", 24),
+    ("Log2", 24),
+    ("LogGamma", 24),
+    ("LogicalExpand", 0),
+    ("LogIntegral", 24),
+    ("Longest", 0),
+    ("LowerCaseQ", 0),
+    ("LucasL", 24),
+    ("LUDecomposition", 0),
+    ("MachinePrecision", 2048),
+    ("ManhattanDistance", 0),
+    ("Map", 0),
+    ("MapAll", 0),
+    ("MapAt", 0),
+    ("MapIndexed", 0),
+    ("MapThread", 0),
+    ("MatchQ", 0),
+    ("MathMLForm", 96),
+    ("MatrixForm", 0),
+    ("MatrixPower", 0),
+    ("MatrixQ", 0),
+    ("MatrixRank", 96),
+    ("Max", 23),
+    ("MaxIterations", 0),
+    ("Mean", 0),
+    ("Median", 0),
+    ("MemberQ", 0),
+    ("Message", 32),
+    ("MessageName", 96),
+    ("Method", 0),
+    ("Min", 23),
+    ("Minors", 0),
+    ("Minus", 24),
+    ("Mod", 24),
+    ("Module", 96),
+    ("Modulus", 0),
+    ("MoebiusMu", 8),
+    ("MonomialList", 0),
+    ("Most", 0),
+    ("Multinomial", 26),
+    ("N", 0),
+    ("Names", 0),
+    ("Nand", 96),
+    ("Negative", 8),
+    ("Nest", 96),
+    ("NestList", 0),
+    ("NestWhile", 0),
+    ("NestWhileList", 0),
+    ("NextPrime", 0),
+    ("NFourierTransform", 32),
+    ("NIntegrate", 32),
+    ("NMaximize", 0),
+    ("NMinimize", 0),
+    ("NonCommutativeMultiply", 9),
+    ("None", 0),
+    ("NonNegative", 8),
+    ("NonPositive", 8),
+    ("Nor", 96),
+    ("Norm", 0),
+    ("Normal", 0),
+    ("Normalize", 0),
+    ("Not", 0),
+    ("NProduct", 0),
+    ("NRoots", 0),
+    ("NSolve", 0),
+    ("NSum", 96),
+    ("NthRoot", 1048),
+    ("Null", 0),
+    ("NullSpace", 0),
+    ("NumberQ", 0),
+    ("Numerator", 8),
+    ("NumericFunction", 0),
+    ("NumericQ", 0),
+    ("OddQ", 8),
+    ("OneIdentity", 0),
+    ("Option", 0),
+    ("Optional", 96),
+    ("Options", 96),
+    ("OptionsPattern", 96),
+    ("Or", 101),
+    ("Order", 0),
+    ("OrderedQ", 0),
+    ("Orderless", 0),
+    ("Out", 520),
+    ("Outer", 0),
+    ("OutputForm", 0),
+    ("Package", 0),
+    ("PadLeft", 0),
+    ("PadRight", 0),
+    ("ParametricPlot", 0),
+    ("Part", 1024),
+    ("Partition", 0),
+    ("PartitionsP", 8),
+    ("PartitionsQ", 8),
+    ("Pattern", 96),
+    ("PatternSequence", 0),
+    ("PatternTest", 64),
+    ("Permutations", 0),
+    ("Pi", 2048),
+    ("Piecewise", 96),
+    ("Plot", 0),
+    ("Plus", 31),
+    ("Pochhammer", 24),
+    ("PolyGamma", 24),
+    ("PolyLog", 24),
+    ("PolynomialExtendedGCD", 96),
+    ("PolynomialGCD", 8),
+    ("PolynomialLCM", 8),
+    ("PolynomialQ", 0),
+    ("PolynomialQuotient", 0),
+    ("PolynomialQuotientRemainder", 0),
+    ("PolynomialRemainder", 0),
+    ("Position", 64),
+    ("Positive", 8),
+    ("PossibleZeroQ", 8),
+    ("Power", 28),
+    ("PowerExpand", 0),
+    ("PowerMod", 8),
+    ("Precision", 0),
+    ("PreDecrement", 32),
+    ("PreIncrement", 32),
+    ("Prepend", 0),
+    ("PrependTo", 32),
+    ("Prime", 8),
+    ("PrimePi", 8),
+    ("PrimeQ", 8),
+    ("Primes", 0),
+    ("PrimitiveRoots", 0),
+    ("Print", 0),
+    ("Product", 96),
+    ("ProductLog", 24),
+    ("Quiet", 96),
+    ("Quotient", 24),
+    ("QuotientRemainder", 24),
+    ("RandomInteger", 0),
+    ("RandomReal", 0),
+    ("RandomSample", 0),
+    ("Range", 8),
+    ("Rational", 0),
+    ("Rationalize", 0),
+    ("Rationals", 0),
+    ("Re", 24),
+    ("Real", 0),
+    ("Reals", 0),
+    ("Reap", 32),
+    ("Reduce", 0),
+    ("Refine", 96),
+    ("ReIm", 8),
+    ("ReleaseHold", 0),
+    ("Remove", 0),
+    ("Repeated", 96),
+    ("RepeatedNull", 96),
+    ("Replace", 0),
+    ("ReplaceAll", 0),
+    ("ReplacePart", 0),
+    ("ReplaceRepeated", 0),
+    ("Rest", 0),
+    ("Resultant", 8),
+    ("Return", 0),
+    ("Reverse", 0),
+    ("Riffle", 0),
+    ("Root", 0),
+    ("RootIntervals", 0),
+    ("RootOf", 0),
+    ("Roots", 0),
+    ("RotateLeft", 0),
+    ("RotateRight", 0),
+    ("Round", 24),
+    ("RowReduce", 0),
+    ("Rule", 256),
+    ("RuleDelayed", 320),
+    ("SameQ", 0),
+    ("Scan", 0),
+    ("Sec", 24),
+    ("Sech", 24),
+    ("Select", 0),
+    ("Sequence", 0),
+    ("Series", 0),
+    ("SeriesCoefficient", 0),
+    ("SeriesData", 0),
+    ("Set", 288),
+    ("SetAttributes", 0),
+    ("SetDelayed", 352),
+    ("SetPrecision", 0),
+    ("Shortest", 0),
+    ("Show", 0),
+    ("Sign", 24),
+    ("SignCmp", 24),
+    ("Simplify", 0),
+    ("Sin", 24),
+    ("Sinc", 24),
+    ("SingularValueDecomposition", 0),
+    ("Sinh", 24),
+    ("SinhIntegral", 24),
+    ("SinIntegral", 24),
+    ("Slot", 1536),
+    ("SlotSequence", 1536),
+    ("Solve", 0),
+    ("Sort", 0),
+    ("SortBy", 0),
+    ("Sow", 96),
+    ("Span", 0),
+    ("SphericalHarmonicY", 24),
+    ("Sqrt", 24),
+    ("SquaredEuclidianDistance", 0),
+    ("SquareFreeQ", 0),
+    ("StandardDeviation", 0),
+    ("StirlingS1", 8),
+    ("StirlingS2", 8),
+    ("String", 0),
+    ("StringDrop", 0),
+    ("StringJoin", 5),
+    ("StringLength", 8),
+    ("StringQ", 0),
+    ("StringTake", 0),
+    ("Subfactorial", 24),
+    ("Subscript", 0),
+    ("Subsets", 0),
+    ("Subsuperscript", 0),
+    ("Subtract", 120),
+    ("SubtractFrom", 32),
+    ("Sum", 96),
+    ("Superscript", 0),
+    ("Surd", 1048),
+    ("Switch", 96),
+    ("Symbol", 0),
+    ("SyntaxLength", 0),
+    ("SyntaxQ", 0),
+    ("Table", 96),
+    ("TagSet", 352),
+    ("Take", 1024),
+    ("Tan", 24),
+    ("Tanh", 24),
+    ("Taylor", 0),
+    ("TeXForm", 96),
+    ("Thread", 0),
+    ("Through", 0),
+    ("Throw", 96),
+    ("TimeConstrained", 96),
+    ("Times", 31),
+    ("TimesBy", 32),
+    ("Timing", 352),
+    ("ToCharacterCode", 0),
+    ("ToExpression", 8),
+    ("Together", 8),
+    ("ToString", 0),
+    ("Total", 0),
+    ("ToUnicode", 0),
+    ("Tr", 0),
+    ("Trace", 96),
+    ("Transpose", 0),
+    ("TreeForm", 0),
+    ("TrigExpand", 0),
+    ("TrigFactor", 0),
+    ("TrigReduce", 0),
+    ("TrigToExp", 8),
+    ("True", 0),
+    ("TrueQ", 0),
+    ("Trunc", 24),
+    ("Tuples", 0),
+    ("Undefined", 0),
+    ("Unequal", 0),
+    ("Unevaluated", 128),
+    ("Union", 5),
+    ("Unique", 96),
+    ("UnitStep", 26),
+    ("UnitVector", 0),
+    ("UnsameQ", 0),
+    ("Unset", 96),
+    ("UpperCaseQ", 0),
+    ("UpSet", 352),
+    ("UpSetDelayed", 352),
+    ("ValueQ", 0),
+    ("VandermondeMatrix", 0),
+    ("Variables", 0),
+    ("Variance", 0),
+    ("VectorAngle", 0),
+    ("VectorQ", 0),
+    ("Verbatim", 0),
+    ("Which", 96),
+    ("While", 96),
+    ("With", 96),
+    ("WorkingPrecision", 0),
+    ("Xor", 7),
+    ("ZeroQ", 0),
+    ("Zeta", 24),
+]
