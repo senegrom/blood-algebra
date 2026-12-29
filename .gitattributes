@@ -1,0 +1,2 @@
+# The tests compare whole texts, so the lines end alike on every system.
+* text eol=lf

@@ -1,0 +1,64 @@
+/// Whole numbers and fractions, against Python's (`reference.txt`, written by `tools/numbers.py`), and laws that need no other program.
+namespace algebra
+
+/// The lines of the table that begin with a word, each in its parts.
+fn lines_of(kind: str) -> Vec<Vec<str>> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let rows = [[word.clone() for word in std.text.split(line, " ")] for line in std.text.split(std.sys.Fs.read_text("algebra/number/reference.txt")?, "\n")]
+    [row[1..].to_vec() for row in rows if row[0] == kind]
+}
+
+test "whole numbers of all sizes add, multiply, divide and share divisors as Python's do" {
+    provide { std.sys.SystemFs } {
+        let seen = 0u64
+        for p in lines_of("pair")? {
+            let (a, b) = (Whole.parse(p[0])?, Whole.parse(p[1])?)
+            assert "$a ${a.add(b)} ${a.sub(b)} ${a.mul(b)} ${a.gcd(b)}" == "${p[0]} ${p[2]} ${p[3]} ${p[4]} ${p[9]}"
+            if !b.is_zero() {
+                let (q, r) = a.div_rem(b)
+                assert "$q $r ${a.floor_div(b)} ${a.modulo(b.abs())}" == "${p[5]} ${p[6]} ${p[7]} ${p[8]}"
+            }
+            // Equal numbers have equal parts, however they came about.
+            assert a.add(b).sub(b) == a && (a.cmp(b) is .Equal) == (p[3] == "0") && (a < b) == p[3].starts_with("-") && a.neg().neg() == a && a.abs().sign() >= 0
+            seen += 1
+        }
+        for p in lines_of("gcd")? { assert Whole.parse(p[0])?.gcd(Whole.parse(p[1])?).to_str() == p[2]; seen += 1 }
+        for p in lines_of("root")? { assert Whole.parse(p[0])?.root(std.num.parse_u32(p[1])?).to_str() == p[2]; seen += 1 }
+        assert seen == 225 + 500 + 120 + 150
+    }
+}
+
+test "fractions agree with Python's, and become the nearest double" {
+    provide { std.sys.SystemFs } {
+        let seen = 0u64
+        for p in lines_of("fraction")? {
+            let (a, b) = (Fraction.parse(p[0])?, Fraction.parse(p[1])?)
+            assert "$a $b ${a.add(b)} ${a.sub(b)} ${a.mul(b)}" == "${p[0]} ${p[1]} ${p[2]} ${p[3]} ${p[4]}"
+            if !b.is_zero() { assert "${a.div(b)}" == p[5] && b.mul(b.inverse()).is_one() && b.pow(-3) == b.mul(b).mul(b).inverse() }
+            assert "${match a.cmp(b) { .Less => -1i64, .Equal => 0, .Greater => 1 }} ${a.floor()} ${a.ceil()} ${a.round()}" == "${p[6]} ${p[7]} ${p[8]} ${p[9]}"
+            assert a.sub(b).add(b) == a && a.pow(0).is_one()
+            assert a.to_f64().to_bits() == double_of(p[10])
+            seen += 1
+        }
+        for p in lines_of("double")? {
+            let x = Fraction.parse(p[0])?
+            assert "${p[0]} ${x.to_f64().to_bits()}" == "${p[0]} ${double_of(p[1])}"
+            // What a double is exactly is the same double again.
+            if Fraction.of_f64(x.to_f64()) is .Some(back) { assert back.to_f64().to_bits() == x.to_f64().to_bits() || back.is_zero() }
+            seen += 1
+        }
+        for p in lines_of("reads")? { assert "${Fraction.parse(p[0])?}" == p[1]; seen += 1 }
+        for text in ["", ".", "-", "1/0", "1/-2", "1.2.3", "1e", "a", "1.-5", "1e99999999999", "--1"] { assert (try Fraction.parse(text)) is .Err(_) }
+        assert seen == 305 + 268 + 11
+    }
+}
+
+/// The bits of a double that Python has written, such as `-0x1.8p+3`.
+fn double_of(text: str) -> u64 {
+    let (sign, t) = if text.starts_with("-") { (1u64 << 63, text[1..].clone()) } else { (0u64, text.clone()) }
+    if t == "inf" { return sign | 0x7ff0_0000_0000_0000 }
+    let at = std.text.find(t, "p") ?? 0
+    let power = std.num.parse_i64(t[at + 1..]) ?? 0
+    let (digits, part) = (t[2..at].clone(), 0u64)
+    if digits.len() > 2 { for c in std.text.chars(digits[2..].clone()) { part = part * 16 + (if c <= '9' { c.to_u64() - 48 } else { c.to_u64() - 87 }) } }
+    if digits.starts_with("0") { sign | part } else { sign | (power + 1023).to_u64() << 52 | part }
+}
