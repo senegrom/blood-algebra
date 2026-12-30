@@ -13,6 +13,20 @@
 
 `number`, `poly` and `digits` know nothing of expressions and are of use by themselves.
 
+## Polynomials
+
+A `Poly` has its terms in lexicographic order, in two rows of words. In the first the powers stand, four letters in a word, so that terms compare, multiply and divide like numbers, also with thirty letters. In the second the coefficients stand,
+each in as many words as the largest one needs, mostly one. So a polynomial takes two pieces of memory, however many terms it has.
+
+Whatever divides several polynomials is first looked for modulo a prime of 62 binary digits, with numbers in the place of the letters. That says how high the powers of a common divisor can be at most. Mostly that is 0, which is a proof that there is none.
+Otherwise it is put together from its values, one letter after the other, as Richard Zippel proposed, and then divided into both. If that goes without a rest and its powers are as high as they can be, it is the greatest one, whatever the prime and the numbers were.
+
+Irreducible factors are found in the same way from those of a polynomial in one letter. That one is split modulo a prime (Cantor and Zassenhaus), lifted to a power of it (Hensel), and its parts are combined.
+A factor in several letters is irreducible because the one in one letter is. Combining can take very long for a few polynomials, and then `Limits` ends it. The usual ones of that kind, such as `x^360-12` and `x^720-1`,
+never come to that: they go from x to x^2, from there to x^4 and so on, and each time the numbers at both ends or the factors so far say at once what happens.
+
+A `Ratio` is a quotient of two that have nothing in common, not even a number. It cancels as `Fraction` does: only what can have something in common is looked at.
+
 ## Expressions
 
 A `Kernel` holds every expression once, and a `Term` is its number there. So a `Term` can be copied and compared like a number, equal parts take no more room than one, and what has been found out about an expression can be noted beside it.

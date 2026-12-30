@@ -18,6 +18,9 @@ test "whole numbers of all sizes add, multiply, divide and share divisors as Pyt
                 assert "$q $r ${a.floor_div(b)} ${a.modulo(b.abs())}" == "${p[5]} ${p[6]} ${p[7]} ${p[8]}"
             }
             // Equal numbers have equal parts, however they came about.
+            assert Whole.of_words(a.words()) == a && Whole.of_words(b.to_words(30)) == b
+            let words = a.mul(b).to_words(40)
+            for size in [1u64, 2, 17, 33] { assert a.mul(b).to_words(size) == words[0..size] }
             assert a.add(b).sub(b) == a && (a.cmp(b) is .Equal) == (p[3] == "0") && (a < b) == p[3].starts_with("-") && a.neg().neg() == a && a.abs().sign() >= 0
             seen += 1
         }

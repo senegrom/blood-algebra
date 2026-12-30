@@ -23,6 +23,36 @@ pub fn Whole.is_one(x: Whole) -> bool { x is .Small { n } && n == 1 }
 pub fn Whole.is_even(x: Whole) -> bool { match x { .Small { n } => n % 2 == 0, .Large { n } => n.to_u64_wrapping() % 2 == 0 } }
 /// -1, 0 or 1.
 pub fn Whole.sign(x: Whole) -> i64 { match x { .Small { n } => if n < 0 { -1 } else if n > 0 { 1 } else { 0 }, .Large { n } => if n.is_neg() { -1 } else { 1 } } }
+/// The number that these words are together, the lowest one first, in two's complement.
+pub fn Whole.of_words(words: [u64]) -> Whole requires words.len > 0 {
+    let top = words[words.len - 1].to_i64()
+    if words.len == 1 { return Whole.of(top) }
+    let n = big_of_words(words)
+    Whole.of_big(if top < 0 { n.sub(std.bigint.BigInt.one().shl(64 * words.len)) } else { n })
+}
+/// It in as many words as it needs.
+pub fn Whole.words(x: Whole) -> Vec<u64> { x.to_words(x.bits() / 64 + 1) }
+/// It in so many words, the lowest one first, in two's complement. What does not fit in is cut off.
+pub fn Whole.to_words(x: Whole, size: u64) -> Vec<u64> {
+    if x is .Small { n } { return [if i == 0 { n.to_u64() } else { (n >> 63).to_u64() } for i in 0..size] }
+    let words: Vec<u64> = Vec.with_capacity(size)
+    push_words(x.to_big(), size, mut words)
+    words
+}
+// Both go by halves. Word by word, a long number would be copied once for each of them.
+priv fn big_of_words(words: [u64]) -> std.bigint.BigInt {
+    if words.len == 1 { return std.bigint.BigInt.from_u64(words[0]) }
+    let half = words.len / 2
+    big_of_words(words[half..]).shl(64 * half).add(big_of_words(words[0..half]))
+}
+priv fn push_words(move x: std.bigint.BigInt, size: u64, mut words: Vec<u64>) {
+    if size < 16 { for _ in 0..size { words.push(x.to_u64_wrapping()); x = x.shr(64) }; return }
+    let half = size / 2
+    let high = x.shr(64 * half)
+    push_words(x.sub(high.shl(64 * half)), half, mut words)
+    push_words(high, size - half, mut words)
+}
+
 /// How many binary digits it has without its sign, 0 for 0.
 pub fn Whole.bits(x: Whole) -> u64 { match x { .Small { n } => 64 - n.unsigned_abs().leading_zeros(), .Large { n } => n.bit_len() } }
 
