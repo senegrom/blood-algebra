@@ -50,9 +50,20 @@ test "fractions agree with Python's, and become the nearest double" {
             seen += 1
         }
         for p in lines_of("reads")? { assert "${Fraction.parse(p[0])?}" == p[1]; seen += 1 }
-        for text in ["", ".", "-", "1/0", "1/-2", "1.2.3", "1e", "a", "1.-5", "1e99999999999", "--1"] { assert (try Fraction.parse(text)) is .Err(_) }
+        for text in ["", ".", "-", "1/0", "1/-2", "1.2.3", "1e", "a", "1.-5", "1e99999999999", "1e-9223372036854775808", "1.5e-9223372036854775808", "0x10", "0b1", "--1"] { assert (try Fraction.parse(text)) is .Err(_) }
         assert seen == 305 + 268 + 11
     }
+}
+
+test "shifts are products with powers of 2 and quotients by them, and the 2s in a number are counted" {
+    for n in [Whole.of(1), Whole.of(-3), Whole.of(std.i64.MAX), Whole.of(std.i64.MIN), Whole.of(12_345).pow(17), Whole.of(-99).pow(33)] {
+        for bits in [0u64, 1, 2, 31, 61, 62, 63, 64, 65, 128, 300] {
+            let power = Whole.of(2).pow(bits.to_u32())
+            let up = n.shl(bits)
+            assert up == n.mul(power) && n.shr(bits) == n.div(power) && up.shr(bits) == n && up.twos() == n.twos() + bits && !n.shr(n.twos()).is_even()
+        }
+    }
+    assert Whole.of(0).shl(70).is_zero() && Whole.of(0).shr(70).is_zero() && Whole.of(0).twos() == 0
 }
 
 /// The bits of a double that Python has written, such as `-0x1.8p+3`.

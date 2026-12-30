@@ -13,6 +13,14 @@
 
 `number`, `poly` and `digits` know nothing of expressions and are of use by themselves.
 
+## Numbers with many digits
+
+Every operation of a `Real` or a `Complex` is told how many binary digits its result is to have, and gives them all, but for one unit in the last: `x.sin_cos(170)`, `z.gamma(170)`. In a `Complex` that holds for each of the two parts, however
+much smaller one is. It holds for one operation, not for many in a row: where a sum nearly cancels, the digits that its parts had wrong come to the front. So whoever works out an expression looks at the sizes of the parts and of the sum, and
+does it again with more digits if too few are left. Something that gets smaller as often as that is done is a candidate for zero.
+
+A function that has no value there, such as the logarithm of 0, gives nothing, and so does one whose value has more than 2^40 digits before or behind the point.
+
 ## Polynomials
 
 A `Poly` has its terms in lexicographic order, in two rows of words. In the first the powers stand, four letters in a word, so that terms compare, multiply and divide like numbers, also with thirty letters. In the second the coefficients stand,
@@ -40,7 +48,7 @@ How an expression is typed and written, in which order its parts stand, and what
 ## Rules for the code
 
 - One namespace, `algebra`. A file begins with what it is for. If it is a translation, the next line says of what, by whom and under which licence, and `NOTICE.md` has the rest.
-- Exact numbers stay exact. A double is used only where somebody typed a decimal or asked for one, and to find out quickly that something is *not* zero.
+- Exact numbers stay exact. A double is used only where somebody typed a decimal or asked for one, as a first guess that is then worked out further, and to find out quickly that something is *not* zero.
 - What the caller has to see to is a `requires`. What can be wrong with something from outside is a `fails`. What can take very long takes `Limits` and fails with `GivenUp`; it never just runs on.
 - Every way to a result that could be wrong is proven or checked before it is given out: a common divisor by dividing, a factorisation by multiplying.
 - Short and plain. No second way to do the same, nothing kept for later.

@@ -9,7 +9,7 @@ pub fn Whole.of(n: i64) -> Whole { if n == std.i64.MIN { .Large { n: std.bigint.
 pub fn Whole.of_u64(n: u64) -> Whole { if n <= std.i64.MAX.to_u64() { .Small { n: n.to_i64() } } else { .Large { n: std.bigint.BigInt.from_u64(n) } } }
 pub fn Whole.of_big(move n: std.bigint.BigInt) -> Whole { if n.bit_len() < 64 { .Small { n: n.to_i64_wrapping() } } else { .Large { n: move n } } }
 /// Digits with or without a sign.
-pub fn Whole.parse(text: str) -> Whole fails { std.Malformed } { Whole.of_big(std.bigint.BigInt.parse(text)?) }
+pub fn Whole.parse(text: str) -> Whole fails { std.Malformed } { Whole.of_big(std.bigint.BigInt.parse_radix(text, 10)?) }
 
 pub fn Whole.to_big(x: Whole) -> std.bigint.BigInt { match x { .Small { n } => std.bigint.BigInt.from_i64(n), .Large { n } => n.clone() } }
 pub fn Whole.to_i64(x: Whole) -> Option<i64> { if x is .Small { n } { .Some(n) } else { .None } }
@@ -56,6 +56,15 @@ priv fn push_words(move x: std.bigint.BigInt, size: u64, mut words: Vec<u64>) {
 /// How many binary digits it has without its sign, 0 for 0.
 pub fn Whole.bits(x: Whole) -> u64 { match x { .Small { n } => 64 - n.unsigned_abs().leading_zeros(), .Large { n } => n.bit_len() } }
 
+/// How often 2 divides it; 0 for 0.
+pub fn Whole.twos(x: Whole) -> u64 {
+    match x {
+        .Small { n } => if n == 0 { 0 } else { n.unsigned_abs().trailing_zeros() }
+        // In `n & -n` only the last 1 of `n` is left.
+        .Large { n } => { let last = n.to_u64_wrapping(); if last != 0 { last.trailing_zeros() } else { n.bit_and(n.neg()).bit_len() - 1 } }
+    }
+}
+
 impl std.Ord for Whole {
     fn cmp(a: Self, b: Self) -> Ordering {
         match (a, b) {
@@ -72,24 +81,33 @@ impl std.Ord for Whole {
 pub fn Whole.neg(x: Whole) -> Whole { match x { .Small { n } => .Small { n: -n }, .Large { n } => .Large { n: n.neg() } } }
 pub fn Whole.abs(x: Whole) -> Whole { if x.sign() < 0 { x.neg() } else { x.clone() } }
 
+/// What `f` makes of both as long numbers. Only a small one is copied for that.
+priv fn Whole.with<T>(a: Whole, b: Whole, f: (std.bigint.BigInt, std.bigint.BigInt) -> T) -> T {
+    match (a, b) {
+        (.Large { n }, .Large { n: m }) => f(n, m),
+        (.Large { n }, .Small { n: m }) => f(n, std.bigint.BigInt.from_i64(m)),
+        (.Small { n }, .Large { n: m }) => f(std.bigint.BigInt.from_i64(n), m),
+        (.Small { n }, .Small { n: m }) => f(std.bigint.BigInt.from_i64(n), std.bigint.BigInt.from_i64(m)),
+    }
+}
 pub fn Whole.add(a: Whole, b: Whole) -> Whole {
     if a is .Small { n } && b is .Small { n: m } && (try n.checked_add(m)) is .Ok(sum) { return Whole.of(sum) }
-    Whole.of_big(a.to_big().add(b.to_big()))
+    Whole.of_big(a.with(b) { x, y => x.add(y) })
 }
 pub fn Whole.sub(a: Whole, b: Whole) -> Whole {
     if a is .Small { n } && b is .Small { n: m } && (try n.checked_sub(m)) is .Ok(rest) { return Whole.of(rest) }
-    Whole.of_big(a.to_big().sub(b.to_big()))
+    Whole.of_big(a.with(b) { x, y => x.sub(y) })
 }
 pub fn Whole.mul(a: Whole, b: Whole) -> Whole {
     if a is .Small { n } && b is .Small { n: m } && (try n.checked_mul(m)) is .Ok(product) { return Whole.of(product) }
     if a.is_zero() || b.is_zero() { return Whole.of(0) }
-    Whole.of_big(a.to_big().mul(b.to_big()))
+    Whole.of_big(a.with(b) { x, y => x.mul(y) })
 }
 
 /// The quotient without its places after the point, and the rest, which has the sign of `a`. `b` must not be 0.
 pub fn Whole.div_rem(a: Whole, b: Whole) -> (Whole, Whole) requires !b.is_zero() {
     if a is .Small { n } && b is .Small { n: m } { return (.Small { n: n / m }, .Small { n: n % m }) }
-    let (q, r) = a.to_big().div_rem(b.to_big()) catch { std.DivByZero {} => return (Whole.of(0), Whole.of(0)) }
+    let (q, r) = a.with(b) { x, y => x.div_rem(y) ?? (std.bigint.BigInt.zero(), std.bigint.BigInt.zero()) }
     (Whole.of_big(move q), Whole.of_big(move r))
 }
 /// `a / b` where nothing is left over.
@@ -111,9 +129,17 @@ pub fn Whole.pow(x: Whole, e: u32) -> Whole {
     y
 }
 /// `x` times 2 to the power `bits`.
-pub fn Whole.shl(x: Whole, bits: u64) -> Whole { if x.is_zero() || bits == 0 { x.clone() } else { Whole.of_big(x.to_big().shl(bits)) } }
+pub fn Whole.shl(x: Whole, bits: u64) -> Whole {
+    match x {
+        .Small { n } => if n == 0 { Whole.of(0) } else if x.bits() + bits < 64 { .Small { n: n << bits.to_i64() } } else { Whole.of_big(std.bigint.BigInt.from_i64(n).shl(bits)) }
+        .Large { n } => Whole.of_big(n.shl(bits))
+    }
+}
 /// The magnitude without its last `bits` binary digits, with the sign of `x`.
-pub fn Whole.shr(x: Whole, bits: u64) -> Whole { let y = Whole.of_big(x.abs().to_big().shr(bits)); if x.sign() < 0 { y.neg() } else { y } }
+pub fn Whole.shr(x: Whole, bits: u64) -> Whole {
+    if x.sign() < 0 { return x.neg().shr(bits).neg() }
+    match x { .Small { n } => .Small { n: if bits < 63 { n >> bits.to_i64() } else { 0 } }, .Large { n } => Whole.of_big(n.shr(bits)) }
+}
 
 /// The greatest common divisor, never negative. That of 0 and 0 is 0.
 pub fn Whole.gcd(a: Whole, b: Whole) -> Whole {

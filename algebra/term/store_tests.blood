@@ -32,7 +32,10 @@ test "it keeps its order while it grows" {
 }
 
 test "after its time a computation is given up" {
-    assert (try Limits.of_ms(0).check()) is .Err(_) || std.perf.now_ns() == 0
+    let now = Limits.of_ms(0)
+    // The clock may say the same for a moment.
+    while std.perf.now_ns() <= now.until {}
+    assert (try now.check()) is .Err(_)
     Limits {}.check()?
     Limits.of_ms(100_000).check_terms(1000)?
     assert (try Limits { terms: 5 }.check_terms(6)) is .Err(e) && e.why == "it gets too long"
