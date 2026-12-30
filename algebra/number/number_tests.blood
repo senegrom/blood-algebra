@@ -30,6 +30,14 @@ test "whole numbers of all sizes add, multiply, divide and share divisors as Pyt
     }
 }
 
+test "the root of a long number is the largest whole number that fits" {
+    for (n, long) in [(2u32, 30_000u32), (3, 9_000), (5, 1_000), (7, 300), (2, 127), (13, 150)] {
+        let y = Whole.of(3).pow(long).add(Whole.of(1))
+        let x = y.pow(n)
+        assert x.root(n) == y && x.sub(Whole.of(1)).root(n) == y.sub(Whole.of(1)) && y.add(Whole.of(1)).pow(n).sub(Whole.of(1)).root(n) == y
+    }
+}
+
 test "fractions agree with Python's, and become the nearest double" {
     provide { std.sys.SystemFs } {
         let seen = 0u64

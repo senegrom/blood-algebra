@@ -14,8 +14,13 @@ Public License, version 3, as they are here.
 - `algebra/term/write.blood`: writing, after `OutputFormFactory.java`, `DoubleToMMA.java` and `AlgebraUtil.java`.
 - `algebra/term/order.blood`: the order of expressions, after the `compareTo` methods of `AbstractAST.java`, `Symbol.java` and the numbers.
 - `algebra/term/reference.txt`: many of the inputs in it are from Symja's own tests, and what it answers is Symja's.
+- `algebra/eval/evaluate.blood`: what a call and its arguments go through, after `EvalEngine.java` and `EvalAttributes.java`.
+- `algebra/eval/sums.blood`, `products.blood` and `powers.blood`: what sums, products and powers become by themselves, after `PlusOp.java`, `TimesOp.java` and the classes `Times` and `Power` of `Arithmetic.java`.
+- `algebra/eval/compare.blood`: comparing, after `BooleanFunctions.java`.
+- `algebra/eval/define.blood`: which definition is tried first, after `RuleGenerality.java`.
+- `tools/eval_inputs.txt` and `algebra/eval/reference.txt`: many of the inputs are from Symja's own tests, most of them in `LowercaseTestCase.java`, and the answers are Symja's.
 
-Changed in 2026: written anew in Blood. This is not Symja, and its authors have neither made nor approved it.
+Changed in 2026: written anew in Blood, and much shorter. This is not Symja, and its authors have neither made nor approved it.
 
 ## mpmath
 

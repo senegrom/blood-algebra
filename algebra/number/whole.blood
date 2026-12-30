@@ -181,8 +181,9 @@ fn gcd_of_words(a: u64, b: u64) -> u64 {
 pub fn Whole.root(x: Whole, n: u32) -> Whole requires n > 0 && x.sign() >= 0 {
     if n == 1 || x.is_zero() || x.is_one() { return x.clone() }
     if x.bits() <= n.to_u64() { return Whole.of(1) }
-    // Newton, from above.
-    let (y, less) = (Whole.of(1).shl(x.bits() / n.to_u64() + 1), Whole.of(n.to_i64() - 1))
+    // Newton, from above. The root of the leading half of a long number has half of the digits already.
+    let (half, less) = (x.bits() / n.to_u64() / 2, Whole.of(n.to_i64() - 1))
+    let y = if half < 100 { Whole.of(1).shl(x.bits() / n.to_u64() + 1) } else { x.shr(half * n.to_u64()).root(n).add(Whole.of(1)).shl(half) }
     while true {
         let next = y.mul(less).add(x.div(y.pow(n - 1))).div(Whole.of(n.to_i64()))
         if next >= y { return y }

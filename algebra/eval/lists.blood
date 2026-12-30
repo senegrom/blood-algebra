@@ -1,0 +1,187 @@
+/// Parts, lists, and doing something with each part.
+namespace algebra
+
+/// `x[[i, j, ..]]`: the part `i`, of that the part `j`, and so on. -1 is the last one, 0 the head, `All` and a list stand for several.
+fn Kernel.part(mut k: Kernel, x: Term, where: [Term]) -> Option<Term> {
+    if where.is_empty() { return .Some(x) }
+    if k.small(where[0]) is .Some(0) { return k.part(k.head(x), where[1..]) }
+    if k.what(where[0]) == LIST && k.is_applied(x) && k.args(where[0]).all({ w => k.is_number(w) }) {
+        let parts: Vec<Term> = []
+        for w in k.args(where[0]) { let one: Vec<Term> = [w]; for v in where[1..] { one.push(v) }; let .Some(y) = k.part(x, one) else { return .None }; parts.push(y) }
+        return .Some(k.apply(k.head(x), parts))
+    }
+    let .Some(places) = k.places_of(x, where[0]) else { k.say("Part: Part ${k.shown(where[0])} of ${k.shown(x)} does not exist."); return .None }
+    let parts: Vec<Term> = []
+    for i in places { let .Some(y) = k.part(k.arg(x, i), where[1..]) else { return .None }; parts.push(y) }
+    .Some(if k.is_number(where[0]) { parts[0] } else { k.apply(k.head(x), parts) })
+}
+/// `First(x)`, `Last(x)`, and `First(x, y)`, which is `y` if there is none.
+fn Kernel.end_of(mut k: Kernel, t: Term) -> Option<Term> {
+    let (x, many) = (k.arg(t, 0), k.len(k.arg(t, 0)))
+    if many > 0 { return .Some(k.arg(x, if k.what(t) == FIRST { 0 } else { many - 1 })) }
+    if k.len(t) == 2 { return .Some(k.arg(t, 1)) }
+    k.say("Part: ${k.shown(x)} has no first and no last part.")
+    .None
+}
+/// The arguments that a whole number, a list of them, `All` or `Span(a, b, step)` stands for, counted from 0. Nothing if one of them is not there, or if `x` is a name, a number or a text.
+fn Kernel.places_of(k: Kernel, x: Term, which: Term) -> Option<Vec<u64>> {
+    if !k.is_applied(x) { return .None }
+    let many = k.len(x).to_i64()
+    if which == Term.of(ALL) { return .Some([i for i in 0..k.len(x)]) }
+    if k.what(which) == SPAN && k.len(which) > 1 { return k.places_in_span(many, which) }
+    let all: Vec<u64> = []
+    for w in k.args_of(which, LIST) { let .Some(i) = k.place(many, w) else { return .None }; if i < 1 || i > many { return .None }; all.push(i.to_u64() - 1) }
+    .Some(all)
+}
+/// Those from `a` to `b` in `a;;b;;step`. If `b` is `All`, a step below 0 goes back from the end to `a`. There is nothing between `3;;2`, but `3;;1` is a mistake.
+fn Kernel.places_in_span(k: Kernel, many: i64, span: Term) -> Option<Vec<u64>> {
+    // A step beyond the end is as good as any larger one.
+    let step = if k.len(span) > 2 { std.num.clamp(k.small(k.arg(span, 2)) ?? 0, -many - 1, many + 1) } else { 1 }
+    let (.Some(a), .Some(b)) = (k.place(many, k.arg(span, 0)), if k.arg(span, 1) == Term.of(ALL) { Option.Some(many) } else { k.place(many, k.arg(span, 1)) }) else { return .None }
+    if step < 0 && k.arg(span, 1) == Term.of(ALL) { std.mem.swap(mut a, mut b) }
+    let end = many + 1
+    if step == 0 || a < 0 || b < 0 || a > end || b > end { return .None }
+    let ahead = if step > 0 { b - a } else { a - b }
+    let there = a > 0 && b > 0 && a < end && b < end
+    if ahead == -1 && (there || step > 0) { return .Some([]) }
+    if ahead < 0 || !there { return .None }
+    let (all, i): (Vec<u64>, i64) = ([], a)
+    while if step > 0 { i <= b } else { i >= b } { all.push(i.to_u64() - 1); i += step }
+    .Some(all)
+}
+/// A place counted from 1, where -1 is the last one. It need not be there.
+fn Kernel.place(k: Kernel, many: i64, t: Term) -> Option<i64> { let .Some(i) = k.small(t) else { return .None }; .Some(if i < 0 { many + 1 + i } else { i }) }
+/// `x` with another part there, or with another head for 0. Several places get the same one, or one each from a list of as many.
+fn Kernel.with_part(mut k: Kernel, x: Term, where: [Term], new: Term) -> Option<Term> {
+    if where.is_empty() { return .Some(new) }
+    if k.small(where[0]) is .Some(0) && k.is_applied(x) { return if k.with_part(k.head(x), where[1..], new) is .Some(head) { .Some(k.apply(head, k.args(x))) } else { .None } }
+    let .Some(places) = k.places_of(x, where[0]) else { k.say("Part: Part ${k.shown(where[0])} of ${k.shown(x)} does not exist."); return .None }
+    let args = k.args(x)
+    let each = !k.is_number(where[0]) && k.what(new) == LIST && k.len(new) == places.len()
+    for i in 0..places.len() { let .Some(y) = k.with_part(args[places[i]], where[1..], if each { k.arg(new, i) } else { new }) else { return .None }; args[places[i]] = y }
+    .Some(k.apply(k.head(x), args))
+}
+
+/// From which level to which: 1 are the arguments, 0 is the whole; below 0 it is counted from the inside, where -1 are the names and numbers.
+@derive(Copy) struct Levels { from: i64, to: i64 }
+/// `n` for the first `n`, `{n}` for only this one, `{a, b}`, and `Infinity` or `All` for all of them.
+fn Kernel.levels(k: Kernel, t: Term) -> Option<Levels> {
+    if t == Term.of(ALL) { return .Some(Levels { from: 0, to: std.i64.MAX }) }
+    let bounds: Vec<i64> = []
+    for a in k.args_of(t, LIST) { if k.small(a) is .Some(n) { bounds.push(n) } else if k.what(a) == DIRECTED_INFINITY { bounds.push(std.i64.MAX) } else { return .None } }
+    match bounds.len() { 1 => .Some(Levels { from: if k.what(t) == LIST { bounds[0] } else { 1 }, to: bounds[0] }), 2 => .Some(Levels { from: bounds[0], to: bounds[1] }), _ => .None }
+}
+fn Kernel.is_at(k: Kernel, x: Term, l: Levels, level: i64) -> bool {
+    let depth = k.notes[x.at.to_u64()].depth.to_i64() + 1
+    (if l.from >= 0 { level >= l.from } else { depth <= -l.from }) && (if l.to >= 0 { level <= l.to } else { depth >= -l.to })
+}
+/// `Map(f, x)` puts `f` around the parts of these levels, `Apply` makes it their head. The inner ones come first.
+fn Kernel.at_levels(mut k: Kernel, name: u32, f: Term, x: Term, l: Levels, level: i64) -> Term fails { GivenUp } {
+    k.count_step()?
+    let y = x
+    if k.is_applied(x) && (l.to < 0 || level < l.to) { let args = [k.at_levels(name, f, a, l, level + 1)? for a in k.args(x)]; y = k.apply(k.head(x), args) }
+    if !k.is_at(x, l, level) { y } else if name == MAP { k.apply(f, [y]) } else if k.is_applied(y) { k.apply(f, k.args(y)) } else { y }
+}
+
+/// `Cases(x, pattern, levels, most)`: the parts that fit, or what a rule makes of them.
+fn Kernel.cases(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
+    let args = [k.evaluate(a)? for a in k.args(t)]
+    let (.Some(l), .Some(most)) = (if args.len() > 2 { k.levels(args[2]) } else { Option.Some(Levels { from: 1, to: 1 }) }, if args.len() > 3 { k.small(args[3]) } else { Option.Some(std.i64.MAX) }) else { return .None }
+    let (rule, found): (Vec<(Term, Term)>, Vec<Term>) = (k.rules_in(args[1]) ?? [], [])
+    k.collect(args[0], if rule.len() == 1 { rule[0] } else { (args[1], Term.of(NULL)) }, rule.len() == 1, l, 0, most, mut found)?
+    .Some(k.make(LIST, found))
+}
+fn Kernel.collect(mut k: Kernel, x: Term, rule: (Term, Term), by_rule: bool, l: Levels, level: i64, most: i64, mut found: Vec<Term>) fails { GivenUp } {
+    k.count_step()?
+    if l.to < 0 || level < l.to { for a in k.args(x) { if found.len().to_i64() < most { k.collect(a, rule, by_rule, l, level + 1, most, mut found)? } } }
+    if found.len().to_i64() >= most || !k.is_at(x, l, level) { return }
+    if !by_rule { if k.matches(rule.0, x)? { found.push(x) } } else if k.made_of(rule.0, rule.1, x)? is .Some((y, _)) { found.push(y) }
+}
+/// Whether no part of `x`, and no head, has the form of the pattern.
+pub fn Kernel.is_free_of(mut k: Kernel, x: Term, pattern: Term) -> bool fails { GivenUp } {
+    k.begin_with(x)?
+    k.begin_with(pattern)?
+    if !k.notes[pattern.at.to_u64()].pattern && k.marks(k.head(pattern)) & IS_FLAT == 0 { !k.has_part(x, pattern) } else { k.is_free_at(x, pattern, Levels { from: 0, to: -1 }, 0)? }
+}
+fn Kernel.is_free_at(mut k: Kernel, x: Term, pattern: Term, l: Levels, level: i64) -> bool fails { GivenUp } {
+    k.count_step()?
+    if k.is_at(x, l, level) && k.apply_rule(pattern, ZERO, x, .Parts)? is .Some(_) { return false }
+    if !k.is_applied(x) || l.to >= 0 && level >= l.to { return true }
+    if !k.is_free_at(k.head(x), pattern, l, level + 1)? { return false }
+    for a in k.args(x) { if !k.is_free_at(a, pattern, l, level + 1)? { return false } }
+    true
+}
+
+/// The values from `a` to `b` in steps, at most as many as a list may have entries. Nothing if it is not clear how many that are.
+fn Kernel.run_of(mut k: Kernel, a: Term, b: Term, step: Term) -> Option<Vec<Term>> fails { GivenUp } {
+    if k.what(step) == DIRECTED_INFINITY { return .None }
+    let times = k.evaluate(k.make(TIMES, [k.make(PLUS, [b, k.make(TIMES, [MINUS_ONE, a])]), k.make(POWER, [step, MINUS_ONE])]))?
+    let .Some(x) = k.near(times)? else { return .None }
+    if !x.real { return .None }
+    // `Range(0.0, 0.3, 0.1)` ends with 0.3, but `Range(3-Pi/10^16)` with 2.
+    let last = (x.re + 1.0e-9).floor()
+    let many = if k.rational(times) is .Some(q) { q.floor().to_f64() + 1.0 }
+        else if !k.is_decimal(times) && last.abs() < 1.0e15 && k.sign(k.difference(times, k.whole(last.to_i64()))?)? == .Some(-1) { last } else { last + 1.0 }
+    if many <= 0.0 { return .Some([]) }
+    k.limits.check_terms(many.to_u64())?
+    let all: Vec<Term> = []
+    // Between numbers without the sums and products, for these would stay in the kernel.
+    let numbers: Option<(Number, Number)> = if k.number_of(a) is .Some(m) && k.number_of(step) is .Some(n) { .Some((m.to_owned(), n.to_owned())) } else { .None }
+    for i in 0..many.to_i64() {
+        all.push(if numbers is .Some((m, n)) { let y = m.add(n.mul(.Whole { n: Whole.of(i) })); k.number(move y) } else { k.evaluate(k.make(PLUS, [a, k.make(TIMES, [k.whole(i), step])]))? })
+    }
+    .Some(all)
+}
+/// `Range(n)`, `Range(a, b)` and `Range(a, b, step)`
+fn Kernel.range(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
+    let args = k.args(t)
+    let (from, to) = if args.len() == 1 { (ONE, args[0]) } else { (args[0], args[1]) }
+    if k.run_of(from, to, if args.len() == 3 { args[2] } else { ONE })? is .Some(all) { .Some(k.make(LIST, all)) } else { .None }
+}
+/// `Table(x, {i, 3}, {j, i, 5})`: what `x` is worth for all these values, in lists of lists.
+fn Kernel.table(mut k: Kernel, x: Term, iterators: [Term]) -> Option<Term> fails { GivenUp } {
+    let .Some((name, values)) = k.iterator(iterators[0])? else { return .None }
+    let (all, before, clear): (Vec<Term>, Meaning, bool) = ([], if name is .Some(n) { k.exchange_meaning(n, Meaning {}) } else { Meaning {} }, true)
+    let result = try {
+        for v in values {
+            k.count_step()?
+            if name is .Some(n) { let _ = k.define(n, v) }
+            let y = if iterators.len() == 1 { Option.Some(k.evaluate(x)?) } else { k.table(x, iterators[1..])? }
+            if y is .Some(z) { all.push(z) } else { clear = false; break }
+        }
+    }
+    if name is .Some(n) { let _ = k.exchange_meaning(n, move before) }
+    result?
+    if clear { .Some(k.make(LIST, all)) } else { .None }
+}
+/// The name and the values of `{i, a, b, step}`, `{i, {x, y}}` or `{n}`.
+fn Kernel.iterator(mut k: Kernel, t: Term) -> Option<(Option<Term>, Vec<Term>)> fails { GivenUp } {
+    let args = k.args_of(t, LIST)
+    if args.is_empty() || args.len() > 4 { return .None }
+    for i in (if args.len() == 1 { 0u64 } else { 1 })..args.len() { args[i] = k.evaluate(args[i])? }
+    if args.len() == 1 { return if k.run_of(ONE, args[0], ONE)? is .Some(all) { .Some((.None, all)) } else { .None } }
+    if !k.is_name(args[0]) || k.owner(args[0]) is .None { return .None }
+    if args.len() == 2 && k.what(args[1]) == LIST { return .Some((.Some(args[0]), k.args(args[1]))) }
+    let (from, to) = if args.len() == 2 { (ONE, args[1]) } else { (args[1], args[2]) }
+    if k.run_of(from, to, if args.len() == 4 { args[3] } else { ONE })? is .Some(all) { .Some((.Some(args[0]), all)) } else { .None }
+}
+
+/// `Join({a}, {b, c})`, for calls of the same head.
+fn Kernel.join(mut k: Kernel, t: Term) -> Option<Term> {
+    let args = k.args(t)
+    if args.is_empty() || !args.all({ a => k.is_applied(a) && k.head(a) == k.head(args[0]) }) { return .None }
+    let all: Vec<Term> = []
+    for a in args { all.append_move(k.args(a)) }
+    .Some(k.apply(k.head(args[0]), all))
+}
+/// `Sort(x)`, or `Sort(x, before)` where `before(a, b)` says whether `a` can stand before `b`.
+fn Kernel.sort(mut k: Kernel, t: Term) -> Term fails { GivenUp } {
+    let (x, args) = (k.arg(t, 0), k.args(k.arg(t, 0)))
+    if k.len(t) == 1 { args.sort_by({ a, b => k.compare(a, b) }) } else { args.sort_by({ a, b => k.compare_by(k.arg(t, 1), a, b)? })? }
+    k.apply(k.head(x), args)
+}
+/// Two of which each can stand before the other, or none, are equal and stay in their order, so it does not matter whether that is `<` or `<=`.
+fn Kernel.compare_by(mut k: Kernel, before: Term, a: Term, b: Term) -> Ordering fails { GivenUp } {
+    let (first, second) = (k.evaluate(k.apply(before, [a, b]))? != Term.of(FALSE), k.evaluate(k.apply(before, [b, a]))? != Term.of(FALSE))
+    second.cmp(first)
+}

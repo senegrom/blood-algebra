@@ -49,6 +49,23 @@ How an expression is typed and written, in which order its parts stand, and what
 shown, and a name that a program has made with capitals, such as `Foo`, is read as `foo`. `k.write_full(t)` shows the whole structure. `k.compare(a, b)` is the order in which the parts of a sum and a product stand: `x`, `2*x` and `x^2` are
 neighbours, and it never goes round in a circle, which cannot be said of every order of this kind.
 
+## Working out
+
+`k.evaluate(t)` works out the head, then the arguments, as far as the marks of the head allow (`IS_HOLD_FIRST` and its relatives), spreads what is flat, puts in order what has no order, looks for a definition, then for what is built in, and does
+all that again until nothing changes. What has been seen to be its own value is noted as such and costs nothing the next time, until a name in it gets another meaning. A condition, as in `f(x_) := x /; ready`, can look at names that are not in the
+expression. What depends on such a one is looked at again after every definition.
+
+A function is built in by one line in `eval/built_in.blood`: the first part is for those whose arguments are worked out, the second one for the few that hold them, such as `If`. The line says for how many arguments it is there and calls a method
+that gives the new expression, or nothing if the call stays as it is. The new expression is worked out again, so `Sqrt(x)` only has to say `Power(x, 1/2)`.
+
+Numbers of all kinds are put together by `Number.add` and its relatives. Whatever is a number but does not look like one, as `Sqrt(2)-1`, can be asked for its sign: `k.sign(t)` works with doubles and an estimate of their error, and says
+nothing where that is not enough. A function with the mark `NumericFunction` takes part in that as soon as it gives a double for a double: how far it can be off is found by asking it for the values around its argument. All roots of numbers
+and constants in a product are brought into one form (`eval/roots.blood`), in whatever order and in whatever powers of the same primes and constants they were typed; Symja has several forms there. Where the minus stands in a product with a
+sum, as in `-(a+b)*x` and `(-a-b)*x`, is left as it was typed, as in Symja, but a sum sees that the two are the same.
+
+What goes wrong is said by `k.say(..)` and fetched by the caller with `k.take_messages()`. Nothing is printed. `Limits` say how long, how far and how deep to work: beyond them `evaluate` fails with `GivenUp`, and the kernel can go on with
+something else. An expression with more parts than there may be steps is given up as well, where each part counts as often as it occurs. So whoever goes through a value, to write it for example, comes to an end.
+
 ## Rules for the code
 
 - One namespace, `algebra`. A file begins with what it is for. If it is a translation, the next line says of what, by whom and under which licence, and `NOTICE.md` has the rest.

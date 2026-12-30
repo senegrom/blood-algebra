@@ -75,8 +75,8 @@ test "here it is written otherwise than Symja 3.2.0 does it" {
         // What is not there on every keyboard, texts that are not names, and slots that cannot be typed with a `#`.
         ("Element(a, Reals)", "Element(a,Reals)"), ("List(\"b c\", b)", "{\"b c\",b}"), ("List(Slot(-1), Slot(\"a b\"), Slot(\"ab\"))", "{Slot(-1),Slot(\"a b\"),#ab}")
     ] { assert "$full ${k.write(k.read(full)?)}" == "$full $text" }
-    // What no text gives.
-    for (x, text, full) in [(-0.0f64, "0.0", "-0.0`"), (std.f64.INFINITY, "Infinity", "Infinity"), (-std.f64.INFINITY, "-Infinity", "-Infinity"), (std.f64.NAN, "Indeterminate", "Indeterminate")] {
+    // What no text gives: a double that has become too large is infinite, and one that is no number is what `0/0` is.
+    for (x, text, full) in [(-0.0f64, "0.0", "-0.0`"), (std.f64.INFINITY, "Infinity", "DirectedInfinity(1)"), (-std.f64.INFINITY, "-Infinity", "DirectedInfinity(-1)"), (std.f64.NAN, "Indeterminate", "Indeterminate")] {
         let t = k.double(x)
         assert "${k.write(t)} ${k.write_full(t)}" == "$text $full"
     }

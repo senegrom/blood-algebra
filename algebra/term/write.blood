@@ -267,27 +267,22 @@ fn decimal_of(x: f64) -> (str, i64) {
     while to > from && s.byte(to - 1) == '0' { to -= 1 }
     (s[from..to].clone(), power - from.to_i64() - 1)
 }
-/// The same with at most `n` digits, where a 5 rounds up.
-fn rounded(digits: str, power: i64, n: u64) -> (str, i64) {
-    if digits.len() <= n { return (digits.clone(), power) }
-    let up = digits.byte(n) >= '5'
-    let to = n
-    while to > 0 && digits.byte(to - 1) == (if up { '9' } else { '0' }) { to -= 1 }
-    if !up { return (digits[0..to].clone(), power) }
-    if to == 0 { return ("1", power + 1) }
-    let s = digits[0..to - 1].clone()
-    s.push_byte(digits.byte(to - 1) + 1 & 127)
-    (s, power)
+/// The `n` digits that are nearest to what `x` is exactly, and of two that are as near the even ones, and the power of the first one, for which `power` is known to be right before that.
+fn rounded(x: f64, power: i64, n: i64) -> (str, i64) {
+    let exact = Fraction.of_f64(x.abs()) ?? Fraction.small(0)
+    let s = "${exact.mul(Fraction.small(10).pow((n - 1 - power).to_i32())).round()}"
+    let (p, to) = (power + s.len().to_i64() - n, s.len())
+    while to > 1 && s.byte(to - 1) == '0' { to -= 1 }
+    (s[0..to].clone(), p)
 }
 /// Six digits as Symja shows them: `0.333333`, `123456.8`, `1.5*10^-7`.
 fn double_text(x: f64) -> str {
-    if std.f64.is_nan(x) { return "Indeterminate" }
     let sign = if x < 0.0 { "-" } else { "" }
-    if !std.f64.is_finite(x) { return "${sign}Infinity" }
     if x == 0.0 { return "0.0" }
     let (digits, power) = decimal_of(x)
     let plain = power >= -5 && power <= 5
-    let (short, p) = rounded(digits, power, if plain && power > 0 { 7 } else { 6 })
+    let most: i64 = if plain && power > 0 { 7 } else { 6 }
+    let (short, p) = if digits.len().to_i64() <= most { (digits, power) } else { rounded(x, power, most) }
     if plain { "$sign${plain_decimal(short, p)}" } else { "$sign${short[0..1]}.${short[1..]}*10^$p" }
 }
 /// Digits with a point at its place, and at least one behind it.
@@ -321,9 +316,7 @@ fn Kernel.put_full(k: Kernel, t: Term, mut s: str) {
 fn full_fraction(x: Fraction) -> str { if x.is_whole() { "$x" } else { "Rational(${x.numerator()},${x.denominator()})" } }
 /// All its digits, with the mark behind them that says that it is a double.
 fn full_double(x: f64) -> str {
-    if std.f64.is_nan(x) { return "Indeterminate" }
     let sign = if x < 0.0 || 1.0 / x < 0.0 { "-" } else { "" }
-    if !std.f64.is_finite(x) { return "${sign}Infinity" }
     if x == 0.0 { return "${sign}0.0`" }
     let (digits, power) = decimal_of(x)
     if power >= -3 && power < 7 { "$sign${plain_decimal(digits, power)}`" } else { "$sign${plain_decimal(digits, 0)}`*^$power" }

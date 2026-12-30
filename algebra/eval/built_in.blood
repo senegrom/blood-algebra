@@ -1,0 +1,99 @@
+/// What is built in: every function has its line in one of the two parts, which says for which numbers of arguments it is there. The marks of its name say what happens to the arguments before, see `term/names.txt`.
+namespace algebra
+
+/// What a call becomes, whose arguments are worked out; nothing if it stays as it is.
+fn Kernel.built_in(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
+    let n = k.len(t)
+    match k.what(t) {
+        // Reckoning
+        PLUS => .Some(k.add_up(t)?)
+        TIMES => .Some(k.multiply(t)?)
+        POWER => .Some(k.raise(t)?)
+        MINUS if n == 1 => .Some(k.make(TIMES, [MINUS_ONE, k.arg(t, 0)]))
+        SQRT if n == 1 => .Some(k.make(POWER, [k.arg(t, 0), HALF]))
+        EXP if n == 1 => .Some(k.make(POWER, [Term.of(EULER), k.arg(t, 0)]))
+        RATIONAL if n == 2 && k.whole_number(k.arg(t, 0)) is .Some(_) && k.whole_number(k.arg(t, 1)) is .Some(_) => .Some(k.make(TIMES, [k.arg(t, 0), k.make(POWER, [k.arg(t, 1), MINUS_ONE])]))
+        DIRECTED_INFINITY if n == 1 => .Some(k.direct(t)?)
+
+        // Comparing
+        EQUAL | UNEQUAL | LESS | LESS_EQUAL | GREATER | GREATER_EQUAL => .Some(k.chain(t)?)
+        INEQUALITY if n % 2 == 1 => .Some(k.chain(t)?)
+        SAME_Q => .Some(truth(k.args(t).all({ a => k.is_same(a, k.arg(t, 0)) })))
+        UNSAME_Q => .Some(truth(k.are_unlike(k.args(t))?))
+        NOT if n == 1 => k.negation(t)
+        TRUE_Q if n == 1 => .Some(truth(k.arg(t, 0) == Term.of(TRUE)))
+        BOOLE if n == 1 && is_truth(k.arg(t, 0)) => .Some(if k.arg(t, 0) == Term.of(TRUE) { ONE } else { ZERO })
+
+        // Questions
+        HEAD if n == 1 => .Some(k.head(k.arg(t, 0)))
+        HEAD if n == 2 => .Some(k.apply(k.arg(t, 1), [k.head(k.arg(t, 0))]))
+        ATOM_Q | NUMBER_Q | INTEGER_Q | EVEN_Q | ODD_Q | NUMERIC_Q | STRING_Q | LIST_Q | POSITIVE | NEGATIVE | NON_NEGATIVE | NON_POSITIVE if n == 1 => k.question(k.what(t), k.arg(t, 0))?
+        MATCH_Q if n == 2 => .Some(truth(k.matches(k.arg(t, 1), k.arg(t, 0))?))
+        FREE_Q if n == 2 => .Some(truth(k.is_free_of(k.arg(t, 0), k.arg(t, 1))?))
+        FREE_Q if n == 3 => if k.levels(k.arg(t, 2)) is .Some(l) { .Some(truth(k.is_free_at(k.arg(t, 0), k.arg(t, 1), l, 0)?)) } else { .None }
+
+        // Rules, marks, and what is only there to be worked out
+        EVALUATE | SEQUENCE | IDENTITY if n == 1 => .Some(k.arg(t, 0))
+        EVALUATE => .Some(k.make(SEQUENCE, k.args(t)))
+        RELEASE_HOLD if n == 1 => .Some(k.release(k.arg(t, 0)))
+        SET_ATTRIBUTES | CLEAR_ATTRIBUTES if n == 2 => if k.change_marks(k.arg(t, 0), k.arg(t, 1), k.what(t)) { .Some(Term.of(NULL)) } else { .None }
+        // `x_.` stands for 0 in a sum, and for 1 as a factor and as an exponent.
+        DEFAULT if n > 0 => match k.arg(t, 0).at { PLUS => .Some(ZERO), TIMES => .Some(ONE), POWER if n == 2 && k.arg(t, 1) == TWO => .Some(ONE), _ => .None }
+        REPLACE_ALL if n == 2 => k.replaced(t)?
+        REPLACE | REPLACE_REPEATED if n >= 2 => k.replaced(t)?
+
+        // Lists
+        LENGTH if n == 1 => .Some(k.whole(k.len(k.arg(t, 0)).to_i64()))
+        PART if n > 0 => k.part(k.arg(t, 0), k.args(t)[1..])
+        MAP | APPLY if n == 2 => .Some(k.at_levels(k.what(t), k.arg(t, 0), k.arg(t, 1), if k.what(t) == MAP { Levels { from: 1, to: 1 } } else { Levels { from: 0, to: 0 } }, 0)?)
+        MAP | APPLY if n == 3 => if k.levels(k.arg(t, 2)) is .Some(l) { .Some(k.at_levels(k.what(t), k.arg(t, 0), k.arg(t, 1), l, 0)?) } else { .None }
+        RANGE if n >= 1 && n <= 3 => k.range(t)?
+        JOIN => k.join(t)
+        APPEND | PREPEND if n == 2 && k.is_applied(k.arg(t, 0)) => { let args = k.args(k.arg(t, 0)); if k.what(t) == APPEND { args.push(k.arg(t, 1)) } else { args.insert(0, k.arg(t, 1)) ?? () }; .Some(k.apply(k.head(k.arg(t, 0)), args)) }
+        SORT if (n == 1 || n == 2) && k.is_applied(k.arg(t, 0)) => .Some(k.sort(t)?)
+
+        // `Function(..)(x)`, and the functions that can be given an argument later: `Map(f)(x)` is `Map(f, x)`, and `MatchQ(p)(x)` is `MatchQ(x, p)`.
+        NOBODY if n == 1 && k.len(k.head(t)) == 1 => match k.what(k.head(t)) {
+            FUNCTION => k.call_function(t)
+            MAP | APPLY => .Some(k.make(k.what(k.head(t)), [k.arg(k.head(t), 0), k.arg(t, 0)]))
+            MATCH_Q | FREE_Q | CASES | REPLACE_ALL | REPLACE_REPEATED | REPLACE | APPEND | PREPEND => .Some(k.make(k.what(k.head(t)), [k.arg(t, 0), k.arg(k.head(t), 0)]))
+            _ => .None
+        }
+        NOBODY if k.what(k.head(t)) == FUNCTION => k.call_function(t)
+        _ => .None
+    }
+}
+
+/// The same for a function that holds its arguments and works them out itself, as far as it needs them. What it calls stands on the stack above it, with room for whatever happens in any of these lines, so only what holds arguments belongs here.
+fn Kernel.built_in_held(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
+    let n = k.len(t)
+    match k.what(t) {
+        // Reckoning, in terms of others
+        SUBTRACT if n == 2 => .Some(k.make(PLUS, [k.arg(t, 0), k.make(TIMES, [MINUS_ONE, k.arg(t, 1)])]))
+        DIVIDE if n == 2 => .Some(k.make(TIMES, [k.arg(t, 0), k.make(POWER, [k.arg(t, 1), MINUS_ONE])]))
+        COMPLEX if n == 2 => k.complex(k.evaluate(k.arg(t, 0))?, k.evaluate(k.arg(t, 1))?)
+
+        // Choosing
+        AND | OR => .Some(k.all_or_any(t)?)
+        IF if n >= 2 && n <= 4 => .Some(k.if_else(t)?)
+        WHICH if n % 2 == 0 => .Some(k.which(t)?)
+        SWITCH if n % 2 == 1 => .Some(k.switch(t)?)
+        COMPOUND_EXPRESSION => .Some(k.one_after_the_other(t)?)
+
+        // Definitions, and names in one place
+        SET | SET_DELAYED if n == 2 => .Some(k.set(k.arg(t, 0), k.arg(t, 1), k.what(t) == SET_DELAYED)?)
+        ADD_TO | SUBTRACT_FROM | TIMES_BY | DIVIDE_BY if n == 2 => k.change_value(t, k.arg(t, 1))?
+        INCREMENT | DECREMENT | PRE_INCREMENT | PRE_DECREMENT if n == 1 => k.change_value(t, ONE)?
+        UNSET if n == 1 => .Some(if k.undefine(k.left_side(k.arg(t, 0))?) { Term.of(NULL) } else { k.name(FAILED) })
+        CLEAR | CLEAR_ALL => .Some(k.clear(t))
+        ATTRIBUTES if n == 1 && k.is_name(k.arg(t, 0)) => .Some(k.attributes(k.arg(t, 0)))
+        MODULE | WITH | BLOCK if n == 2 => k.in_scope(t)?
+        WITH if n > 2 => .Some(k.make(WITH, [k.arg(t, 0), k.make(WITH, k.args(t)[1..])]))
+
+        // Lists
+        FIRST | LAST if n == 1 || n == 2 => k.end_of(t)
+        CASES if n >= 2 && n <= 4 => k.cases(t)?
+        TABLE if n > 1 => k.table(k.arg(t, 0), k.args(t)[1..])?
+        _ => .None
+    }
+}

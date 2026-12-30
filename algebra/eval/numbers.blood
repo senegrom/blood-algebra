@@ -1,0 +1,89 @@
+/// Reckoning with the numbers of expressions. Exact ones stay exact; beside a double they become doubles.
+namespace algebra
+
+/// The number with these two parts. Without the second one, or if that is 0.0, it is real.
+fn Number.of_sides(re: Side, im: Option<Side>) -> Number {
+    match (re, im) {
+        (.Exact { x }, .None) => .Fraction { x: x.clone() }
+        (.Exact { x }, .Some(.Exact { x: y })) => .Complex { re: x.clone(), im: y.clone() }
+        (x, .None) => .Double { x: x.to_f64() }
+        (x, .Some(y)) => if y.to_f64() == 0.0 { .Double { x: x.to_f64() } } else { .DoubleComplex { re: x.to_f64(), im: y.to_f64() } }
+    }
+}
+fn Side.add(a: Side, b: Side) -> Side { if a is .Exact { x } && b is .Exact { x: y } { .Exact { x: x.add(y) } } else { .Rounded { x: a.to_f64() + b.to_f64() } } }
+fn Side.mul(a: Side, b: Side) -> Side { if a is .Exact { x } && b is .Exact { x: y } { .Exact { x: x.mul(y) } } else { .Rounded { x: a.to_f64() * b.to_f64() } } }
+fn Side.neg(a: Side) -> Side { match a { .Exact { x } => .Exact { x: x.neg() }, .Rounded { x } => .Rounded { x: -x } } }
+
+pub fn Number.add(a: Number, b: Number) -> Number {
+    if a is .Whole { n } && b is .Whole { n: m } { return .Whole { n: n.add(m) } }
+    let ((x, u), (y, v)) = (a.sides(), b.sides())
+    let im: Option<Side> = match (u, v) { (.Some(s), .Some(t)) => .Some(s.add(t)), (.Some(s), .None) | (.None, .Some(s)) => .Some(s.clone()), (.None, .None) => .None }
+    Number.of_sides(x.add(y), im)
+}
+pub fn Number.mul(a: Number, b: Number) -> Number {
+    if a is .Whole { n } && b is .Whole { n: m } { return .Whole { n: n.mul(m) } }
+    let ((x, u), (y, v)) = (a.sides(), b.sides())
+    match (u, v) {
+        (.None, .None) => Number.of_sides(x.mul(y), .None)
+        (.Some(s), .None) => Number.of_sides(x.mul(y), .Some(s.mul(y)))
+        (.None, .Some(t)) => Number.of_sides(x.mul(y), .Some(x.mul(t)))
+        (.Some(s), .Some(t)) => Number.of_sides(x.mul(y).add(s.mul(t).neg()), .Some(x.mul(t).add(s.mul(y))))
+    }
+}
+/// 1 / a, for one that is not 0.
+pub fn Number.inverse(a: Number) -> Number requires !a.is_zero() {
+    match a {
+        .Whole { n } => .Fraction { x: Fraction.of(Whole.of(1), n) }
+        .Fraction { x } => .Fraction { x: x.inverse() }
+        .Complex { re, im } => { let size = re.mul(re).add(im.mul(im)); .Complex { re: re.div(size), im: im.neg().div(size) } }
+        .Double { x } => .Double { x: 1.0 / x }
+        // The larger part is divided first, for its square can be too large for a double.
+        .DoubleComplex { re, im } => if re.abs() >= im.abs() { let q = im / re; let d = re + im * q; .DoubleComplex { re: 1.0 / d, im: -q / d } } else { let q = re / im; let d = re * q + im; .DoubleComplex { re: q / d, im: -1.0 / d } }
+    }
+}
+/// To a whole power. 0 has none below 0.
+pub fn Number.pow(a: Number, n: i32) -> Number requires n >= 0 || !a.is_zero() {
+    match a {
+        .Whole { n: m } if n >= 0 => return .Whole { n: m.pow(n.to_u32()) }
+        .Whole { n: m } => return .Fraction { x: Fraction.whole(m.clone()).pow(n) }
+        .Fraction { x } => return .Fraction { x: x.pow(n) }
+        _ => {}
+    }
+    let (y, square, left): (Number, Number, u32) = (if a.is_exact() { Number.Whole { n: Whole.of(1) } } else { Number.Double { x: 1.0 } }, if n < 0 { a.inverse() } else { a.clone() }, n.unsigned_abs())
+    while left > 0 { if left % 2 == 1 { y = y.mul(square) }; left /= 2; if left > 0 { square = square.mul(square) } }
+    y
+}
+
+/// Also for 0.0.
+pub fn Number.is_zero(a: Number) -> bool { match a { .Whole { n } => n.is_zero(), .Fraction { x } => x.is_zero(), .Double { x } => x == 0.0, .Complex { re, im } => re.is_zero() && im.is_zero(), .DoubleComplex { re, im } => re == 0.0 && im == 0.0 } }
+/// Also for 1.0.
+pub fn Number.is_one(a: Number) -> bool { match a { .Whole { n } => n.is_one(), .Double { x } => x == 1.0, _ => false } }
+pub fn Number.is_exact(a: Number) -> bool { match a { .Double { .. } | .DoubleComplex { .. } => false, _ => true } }
+/// Whether it is exactly 1, -1, `I` or `-I`.
+fn Number.is_unit(a: Number) -> bool { match a { .Whole { n } => n.abs().is_one(), .Complex { re, im } => re.is_zero() && im.abs().is_one(), _ => false } }
+/// How long all its whole numbers are together, in the binary system.
+fn Number.bits(a: Number) -> u64 {
+    match a { .Whole { n } => n.bits(), .Fraction { x } => x.bits(), .Complex { re, im } => re.bits() + im.bits(), _ => 64 }
+}
+fn Fraction.bits(x: Fraction) -> u64 { x.numerator().bits() + x.denominator().bits() }
+/// The longest number that is worked with, in the binary system: that is some hundred thousand digits. With longer ones a single step could take minutes, and nobody could stop it.
+const LONGEST_NUMBER: u64 = 1_000_000
+/// To be called for whatever is done with a number that can be long. A few steps with such ones can take seconds, so the clock is looked at each time.
+fn Kernel.check_length(k: Kernel, n: Number) fails { GivenUp } {
+    let bits = n.bits()
+    if bits > LONGEST_NUMBER { fail GivenUp { why: "it gets too long" } }
+    if bits > 10_000 { k.limits.check()? }
+}
+/// The nearest doubles of both parts.
+pub fn Number.to_f64s(a: Number) -> (f64, f64) { let (re, im) = a.sides(); (re.to_f64(), if im is .Some(y) { y.to_f64() } else { 0.0 }) }
+
+pub fn Number.to_fraction(a: Number) -> Option<Fraction> { match a { .Whole { n } => .Some(Fraction.whole(n.clone())), .Fraction { x } => .Some(x.clone()), _ => .None } }
+
+/// What `Complex(re, im)` is for two numbers.
+fn Kernel.complex(mut k: Kernel, re: Term, im: Term) -> Option<Term> { if k.is_number(re) && k.is_number(im) { .Some(k.make(PLUS, [re, k.make(TIMES, [I, im])])) } else { .None } }
+/// A number that is whole or a fraction.
+pub fn Kernel.rational(k: Kernel, t: Term) -> Option<Fraction> { if k.number_of(t) is .Some(n) { n.to_fraction() } else { .None } }
+pub fn Kernel.whole_number(k: Kernel, t: Term) -> Option<Whole> { if k.number_of(t) is .Some(.Whole { n }) { .Some(n.clone()) } else { .None } }
+/// A whole number, if it fits.
+pub fn Kernel.small(k: Kernel, t: Term) -> Option<i64> { if k.number_of(t) is .Some(.Whole { n }) { n.to_i64() } else { .None } }
+pub fn Kernel.is_decimal(k: Kernel, t: Term) -> bool { k.number_of(t) is .Some(n) && !n.is_exact() }
