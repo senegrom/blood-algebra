@@ -8,6 +8,12 @@ This library is a work of its own, but parts of it come from these. Each file th
 Public License, version 3, as they are here.
 
 - `algebra/term/names.txt`: the names of the functions and what they do with their arguments.
+- `algebra/term/operators.blood`: the operators and how tightly they bind, after `OperatorTable.java` and `Precedence.java`.
+- `algebra/term/read.blood`: reading, after `Scanner.java`, `ExprParser.java` and `ExprParserFactory.java`, Copyright 2005-2024 Axel Kramer. At their tops these three say that they are under the Apache License, Version 2.0, of which
+  [a copy](licences/Apache-2.0.txt) is here.
+- `algebra/term/write.blood`: writing, after `OutputFormFactory.java`, `DoubleToMMA.java` and `AlgebraUtil.java`.
+- `algebra/term/order.blood`: the order of expressions, after the `compareTo` methods of `AbstractAST.java`, `Symbol.java` and the numbers.
+- `algebra/term/reference.txt`: many of the inputs in it are from Symja's own tests, and what it answers is Symja's.
 
 Changed in 2026: written anew in Blood. This is not Symja, and its authors have neither made nor approved it.
 

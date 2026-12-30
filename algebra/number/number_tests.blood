@@ -1,4 +1,4 @@
-/// Whole numbers and fractions, against Python's (`reference.txt`, written by `tools/numbers.py`), and laws that need no other program.
+/// Whole numbers and fractions, against Python's (`reference.txt`, written by `tools/number_table.py`), and laws that need no other program.
 namespace algebra
 
 /// The lines of the table that begin with a word, each in its parts.

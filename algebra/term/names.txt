@@ -5,6 +5,8 @@ Accumulate
 Accuracy
 ACos Listable NumericFunction
 ACosh Listable NumericFunction
+ACsc Listable NumericFunction
+ACsch Listable NumericFunction
 AddTo HoldFirst
 Algebraics
 All
@@ -30,6 +32,8 @@ Arg Listable NumericFunction
 Array HoldAll
 ArrayDepth
 ArrayQ
+ASec Listable NumericFunction
+ASech Listable NumericFunction
 ASin Listable NumericFunction
 ASinh Listable NumericFunction
 Assuming HoldRest
@@ -247,6 +251,7 @@ Im Listable NumericFunction
 Implies HoldAll
 Increment HoldFirst
 Indeterminate
+Inequality
 Infinity
 Inner
 InputForm

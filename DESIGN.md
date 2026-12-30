@@ -45,6 +45,10 @@ An expression is a name, a number, a text, or a head with arguments, as in Symja
 
 How an expression is typed and written, in which order its parts stand, and what a function makes of it are as in Symja, with round brackets: `Sin(x)`. Where this library differs on purpose, the test says why.
 
+`k.read(text)` and `k.write(t)` share one table of operators, `term/operators.blood`, so a new one is a line there. What is written means the same when it is read again, but a decimal has no more than six digits then, `HoldForm` is not
+shown, and a name that a program has made with capitals, such as `Foo`, is read as `foo`. `k.write_full(t)` shows the whole structure. `k.compare(a, b)` is the order in which the parts of a sum and a product stand: `x`, `2*x` and `x^2` are
+neighbours, and it never goes round in a circle, which cannot be said of every order of this kind.
+
 ## Rules for the code
 
 - One namespace, `algebra`. A file begins with what it is for. If it is a translation, the next line says of what, by whom and under which licence, and `NOTICE.md` has the rest.

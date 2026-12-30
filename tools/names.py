@@ -13,6 +13,8 @@ def upper(name):
 rows = [l.split() for l in open('algebra/term/names.txt', encoding='utf-8') if l.strip()]
 names = [r[0] for r in rows]
 assert len(set(names)) == len(names) and len({n.lower() for n in names}) == len(names), 'a name is there twice'
+# The reader halves the list until it has the name, and the order of expressions is that of the alphabet.
+assert names == sorted(names, key=str.lower), 'the names are not in the order of the alphabet'
 taken, consts = {}, []
 for n in names:
     c = upper(n)
