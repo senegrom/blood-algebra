@@ -1,4 +1,4 @@
-# blood-algebra
+# Symbloo
 
 Exact algebra for the language [Blood](https://blood-lang.org), in the manner of [Symja](https://github.com/axkr/symja_android_library): with fractions, letters, roots and functions, and without rounding. `1/3+1/6` is
 `1/2`, `(a^2-b^2)/(a-b)` is `a+b`, `Sqrt(8)` is `2*Sqrt(2)`, and `Sin(Pi/6)` is `1/2`.
@@ -24,20 +24,20 @@ The first aim is a matrix whose entries are such expressions, solved step by ste
 
 An expression is read, worked out and written by a `Kernel`, which also keeps the definitions:
 
-    let k = algebra.Kernel.new()
+    let k = symbloo.Kernel.new()
     for line in ["f(x_) := x^2", "f(1/3) + Sqrt(8)", "x + y /. x -> 3"] {
         std.sys.Stdio.write_out("${k.write(k.evaluate(k.read(line)?)?)}\n")?    // Null, then 1/9+2*Sqrt(2), then 3+y
     }
 
 The parts below that are of use by themselves:
 
-    let x = algebra.Fraction.parse("1/3")?.add(algebra.Fraction.small(1, 6))    // 1/2
+    let x = symbloo.Fraction.parse("1/3")?.add(symbloo.Fraction.small(1, 6))    // 1/2
 
-    let (a, b) = (algebra.Poly.letter(0, 2), algebra.Poly.letter(1, 2))
-    let q = algebra.Ratio.of(a.mul(a)?.sub(b.mul(b)?), a.sub(b))?    // (a^2-b^2)/(a-b), so a+b above the line and 1 below it
+    let (a, b) = (symbloo.Poly.letter(0, 2), symbloo.Poly.letter(1, 2))
+    let q = symbloo.Ratio.of(a.mul(a)?.sub(b.mul(b)?), a.sub(b))?    // (a^2-b^2)/(a-b), so a+b above the line and 1 below it
 
     // The gamma function of 1/2+3*I with 170 binary digits
-    let g = algebra.Complex { re: algebra.Real.small(1, -1), im: algebra.Real.small(3) }.gamma(170)
+    let g = symbloo.Complex { re: symbloo.Real.small(1, -1), im: symbloo.Real.small(3) }.gamma(170)
 
 It needs Blood 0.0.25 and nothing else, neither files nor the network. `blood check` and `blood test` work in the top folder.
 
@@ -53,7 +53,7 @@ Every part is held against other programs that have been in use for years, on nu
 | Reading, writing, order | Symja 3.2.0 | 11,837 | `tools/term_table.py` |
 | Working out | Symja 3.2.0 | 10,123 | `tools/eval_table.py` |
 
-Of the last ones more than 9 of 10 are the same letter by letter. The others are listed in `algebra/eval/differs.txt`, each with its reason: mostly another form of the same value, and some where Symja 3.2.0 is wrong.
+Of the last ones more than 9 of 10 are the same letter by letter. The others are listed in `symbloo/eval/differs.txt`, each with its reason: mostly another form of the same value, and some where Symja 3.2.0 is wrong.
 
 After each part was built, somebody else tried to break it, with some hundred thousand more random cases and with faults planted on purpose. What was found is repaired, each with a test.
 

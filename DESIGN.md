@@ -68,7 +68,7 @@ something else. An expression with more parts than there may be steps is given u
 
 ## Rules for the code
 
-- One namespace, `algebra`. A file begins with what it is for. If it is a translation, the next line says of what, by whom and under which licence, and `NOTICE.md` has the rest.
+- One namespace, `symbloo`. A file begins with what it is for. If it is a translation, the next line says of what, by whom and under which licence, and `NOTICE.md` has the rest.
 - Exact numbers stay exact. A double is used only where somebody typed a decimal or asked for one, as a first guess that is then worked out further, and to find out quickly that something is *not* zero.
 - What the caller has to see to is a `requires`. What can be wrong with something from outside is a `fails`. What can take very long takes `Limits` and fails with `GivenUp`; it never just runs on.
 - Every way to a result that could be wrong is proven or checked before it is given out: a common divisor by dividing, a factorisation by multiplying.

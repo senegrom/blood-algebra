@@ -1,4 +1,4 @@
-# Writes algebra/eval/reference.txt, from the top folder: the inputs in tools/eval_inputs.txt and random ones, and behind each of them what Symja 3.2.0 makes of it. An empty line begins anew, without the definitions of the lines before it.
+# Writes symbloo/eval/reference.txt, from the top folder: the inputs in tools/eval_inputs.txt and random ones, and behind each of them what Symja 3.2.0 makes of it. An empty line begins anew, without the definitions of the lines before it.
 # It needs Java 21 or newer, and a folder with the jars of org.matheclipse:matheclipse-core:3.2.0 and of all that it rests on:   python tools/eval_table.py FOLDER
 import pathlib, random, re, subprocess, sys
 
@@ -197,5 +197,5 @@ said = symja.stdout.split('\n')
 assert len(said) == len(asked) + 1, 'Symja stopped early'
 table = '\n'.join(x and x + '\t' + y.split('\t')[0] for x, y in zip(asked, said, strict=False)) + '\n'
 assert '\t!\n' not in table, 'Symja fails at one of them'
-pathlib.Path('algebra/eval/reference.txt').write_text(table, encoding='utf-8', newline='\n')
+pathlib.Path('symbloo/eval/reference.txt').write_text(table, encoding='utf-8', newline='\n')
 print(sum(map(bool, asked)), 'lines,', len(table) // 1024, 'KB')

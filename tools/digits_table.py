@@ -1,4 +1,4 @@
-# Writes algebra/digits/reference.txt, from the top folder: what mpmath gives for real and complex numbers of all sizes. The table is from mpmath 1.3.0, with Python 3.14.
+# Writes symbloo/digits/reference.txt, from the top folder: what mpmath gives for real and complex numbers of all sizes. The table is from mpmath 1.3.0, with Python 3.14.
 # A number is written as a hexadecimal whole number and a power of 2, "-1f@-3" for -31/8. Results have 540 binary digits, for tests with up to 500.
 import random
 from fractions import Fraction as F
@@ -178,5 +178,5 @@ for bits in (14, 18, 22, 26, 40):   # not so close to 0 that it is noticed at on
     for guess in (0.9, 3.0): case('c_ln_gamma', mp.loggamma, at(near(lambda: mp.findroot(lambda x: mp.im(mp.loggamma(mpc(x, 2)) ** 2), guess), bits), exact(2)))
 for z in (at(positive(number(33, 90)), exact(0)), at(negative(number(33, 90)), exact(0)), at(positive(number(33, 90)), number(30)), at(negative(number(20)), number(33))): case('c_gamma', mp.gamma, z)
 
-open('algebra/digits/reference.txt', 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
+open('symbloo/digits/reference.txt', 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
 print(len(out), 'lines', sum(map(len, out)) // 1024, 'KB')

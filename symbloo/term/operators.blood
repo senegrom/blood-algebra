@@ -1,0 +1,81 @@
+/// The signs of the operators, what they stand for and how tightly they bind, for reading and for writing.
+// After OperatorTable.java and Precedence.java in Symja, Copyright (C) 2009-2026 the Symja team, LGPL-3.0, see NOTICE.md.
+namespace symbloo
+
+/// Where an operator stands: before its operand, behind it, or between two of them, where `a-b-c` belongs to the left, `a^b^c` to the right, and `a+b+c` all together.
+@derive(Copy, Eq) enum Place { Before, Behind, Left, Right, Together }
+/// The one that has the higher `bind` takes its operands first.
+struct Operator { sign: str, name: u32, bind: u32, place: Place }
+
+const BIND_DERIVATIVE: u32 = 605
+const BIND_POWER: u32 = 590
+const BIND_MINUS: u32 = 485
+const BIND_DIVIDE: u32 = 470
+const BIND_TIMES: u32 = 400
+const BIND_PLUS: u32 = 310
+const BIND_SPAN: u32 = 305
+const BIND_COMPARISON: u32 = 290
+const BIND_PATTERN: u32 = 150
+const BIND_FUNCTION: u32 = 90
+
+/// `f@x` and `x//f` are `f(x)` itself, so they have no name.
+const OPERATORS: [Operator; 57] = [
+    Operator { sign: "::", name: MESSAGE_NAME, bind: 750, place: .Together }
+    Operator { sign: "?", name: PATTERN_TEST, bind: 680, place: .Left }
+    Operator { sign: "=.", name: UNSET, bind: 670, place: .Behind }
+    Operator { sign: "++", name: INCREMENT, bind: 660, place: .Behind }
+    Operator { sign: "--", name: DECREMENT, bind: 660, place: .Behind }
+    Operator { sign: "++", name: PRE_INCREMENT, bind: 660, place: .Before }
+    Operator { sign: "--", name: PRE_DECREMENT, bind: 660, place: .Before }
+    Operator { sign: "@*", name: COMPOSITION, bind: 650, place: .Together }
+    Operator { sign: "@", name: NOBODY, bind: 640, place: .Right }
+    Operator { sign: "/@", name: MAP, bind: 620, place: .Right }
+    Operator { sign: "//@", name: MAP_ALL, bind: 620, place: .Right }
+    Operator { sign: "@@", name: APPLY, bind: 620, place: .Right }
+    Operator { sign: "!", name: FACTORIAL, bind: 610, place: .Behind }
+    Operator { sign: "!!", name: FACTORIAL2, bind: 610, place: .Behind }
+    Operator { sign: "'", name: DERIVATIVE, bind: BIND_DERIVATIVE, place: .Behind }
+    Operator { sign: "<>", name: STRING_JOIN, bind: 600, place: .Together }
+    Operator { sign: "^", name: POWER, bind: BIND_POWER, place: .Right }
+    Operator { sign: "**", name: NON_COMMUTATIVE_MULTIPLY, bind: 510, place: .Together }
+    Operator { sign: ".", name: DOT, bind: 490, place: .Together }
+    // Symja's 490 and one more, for `+a.b` is `(+a).b`.
+    Operator { sign: "+", name: PLUS, bind: 491, place: .Before }
+    Operator { sign: "-", name: MINUS, bind: BIND_MINUS, place: .Before }
+    Operator { sign: "/", name: DIVIDE, bind: BIND_DIVIDE, place: .Left }
+    Operator { sign: "*", name: TIMES, bind: BIND_TIMES, place: .Together }
+    Operator { sign: "+", name: PLUS, bind: BIND_PLUS, place: .Together }
+    Operator { sign: "-", name: SUBTRACT, bind: BIND_PLUS, place: .Together }
+    Operator { sign: ";;", name: SPAN, bind: BIND_SPAN, place: .Together }
+    Operator { sign: "==", name: EQUAL, bind: BIND_COMPARISON, place: .Together }
+    Operator { sign: "!=", name: UNEQUAL, bind: BIND_COMPARISON, place: .Together }
+    Operator { sign: "<", name: LESS, bind: BIND_COMPARISON, place: .Together }
+    Operator { sign: "<=", name: LESS_EQUAL, bind: BIND_COMPARISON, place: .Together }
+    Operator { sign: ">", name: GREATER, bind: BIND_COMPARISON, place: .Together }
+    Operator { sign: ">=", name: GREATER_EQUAL, bind: BIND_COMPARISON, place: .Together }
+    Operator { sign: "===", name: SAME_Q, bind: 289, place: .Together }
+    Operator { sign: "=!=", name: UNSAME_Q, bind: 289, place: .Together }
+    Operator { sign: "!", name: NOT, bind: 230, place: .Before }
+    Operator { sign: "&&", name: AND, bind: 225, place: .Together }
+    Operator { sign: "||", name: OR, bind: 215, place: .Together }
+    Operator { sign: "..", name: REPEATED, bind: 170, place: .Behind }
+    Operator { sign: "...", name: REPEATED_NULL, bind: 170, place: .Behind }
+    Operator { sign: "|", name: ALTERNATIVES, bind: 160, place: .Together }
+    Operator { sign: ":", name: PATTERN, bind: BIND_PATTERN, place: .Left }
+    Operator { sign: "/;", name: CONDITION, bind: 130, place: .Left }
+    Operator { sign: "->", name: RULE, bind: 120, place: .Right }
+    Operator { sign: ":>", name: RULE_DELAYED, bind: 120, place: .Right }
+    Operator { sign: "/.", name: REPLACE_ALL, bind: 110, place: .Left }
+    Operator { sign: "//.", name: REPLACE_REPEATED, bind: 110, place: .Left }
+    Operator { sign: "+=", name: ADD_TO, bind: 100, place: .Right }
+    Operator { sign: "-=", name: SUBTRACT_FROM, bind: 100, place: .Right }
+    Operator { sign: "*=", name: TIMES_BY, bind: 100, place: .Right }
+    Operator { sign: "/=", name: DIVIDE_BY, bind: 100, place: .Right }
+    Operator { sign: "&", name: FUNCTION, bind: BIND_FUNCTION, place: .Behind }
+    Operator { sign: "//", name: NOBODY, bind: 70, place: .Left }
+    Operator { sign: "=", name: SET, bind: 40, place: .Right }
+    Operator { sign: ":=", name: SET_DELAYED, bind: 40, place: .Right }
+    Operator { sign: "^=", name: UP_SET, bind: 40, place: .Right }
+    Operator { sign: "^:=", name: UP_SET_DELAYED, bind: 40, place: .Right }
+    Operator { sign: ";", name: COMPOUND_EXPRESSION, bind: 10, place: .Together }
+]

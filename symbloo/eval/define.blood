@@ -1,0 +1,237 @@
+/// Definitions: `x = 5`, `f(x_) := x^2`, and what names do with their arguments.
+// The order of the rules after RuleGenerality.java in Symja, Copyright (C) 2009-2026 the Symja team, LGPL-3.0, see NOTICE.md.
+namespace symbloo
+
+/// What a name stands for: by itself, in calls without a pattern such as `f(0)`, which are looked up, and in all others, by rules of a left and a right side that are tried in this order.
+struct Meaning { value: Option<Term> = .None, calls: Map<Term, Term> = Map.new(), rules: Vec<(Term, Term)> = [] }
+
+/// The name that a definition for this is kept with, by its place in `Kernel.names`: `f` for `f`, `f(x)` and `f(x)(y)`. A name that the library knows cannot get another meaning, but `Default` can learn about others.
+fn Kernel.owner(k: Kernel, t: Term) -> Option<u64> {
+    let u = t
+    while k.is_applied(u) { u = k.head(u) }
+    if k.nodes[u.at.to_u64()] is .Name { name } && (u.at >= KNOWN || u.at == DEFAULT && u != t) { .Some(name.to_u64()) } else { .None }
+}
+/// What it was defined as.
+fn Kernel.definition(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
+    let .Some(i) = k.owner(t) else { return .None }
+    // What a name stands for without a condition comes last.
+    let bare = k.is_name(t)
+    let known = if bare { k.names[i].meaning.value } else { k.names[i].meaning.calls.get_cloned(t) }
+    if k.names[i].meaning.rules.is_empty() || known is .Some(_) && !bare { return known }
+    // A copy, for a rule can change the rules while it is tried. Those for calls are none for the name itself.
+    let rules = [r for r in k.names[i].meaning.rules if !bare || k.inside(r.0) == t]
+    if k.first_that_fits(rules, t, .Definition)? is .Some(x) { .Some(x) } else { known }
+}
+
+/// Defines `t` as `value`. False, and a message, if that cannot be.
+fn Kernel.define(mut k: Kernel, t: Term, value: Term) -> bool {
+    // `f(x_) := y /; c` is `f(x_) /; c := y`.
+    let (left, right) = (t, value)
+    while k.what(right) == CONDITION && k.len(right) == 2 { left = k.make(CONDITION, [left, k.arg(right, 1)]); right = k.arg(right, 0) }
+    let core = k.inside(left)
+    let .Some(i) = k.owner(core) else { k.say("Set: ${k.shown(core)} is protected and cannot be defined."); return false }
+    if left == core && k.is_name(left) { k.names[i].meaning.value = .Some(right) }
+    else if !k.notes[left.at.to_u64()].pattern && k.marks(k.head(left)) & IS_FLAT == 0 { k.names[i].meaning.calls.insert(left, right) }
+    else {
+        // What fits the same is defined anew. Anything else goes before the first one that is more general.
+        let (rules, mine) = (k.names[i].meaning.rules.clone(), k.form_of_rule(left, right))
+        for at in 0..rules.len() { if k.form_of_rule(rules[at].0, rules[at].1) == mine { k.names[i].meaning.rules[at] = (left, right); k.begin_round(i); return true } }
+        let at = 0u64
+        while at < rules.len() && (k.has_guard(rules[at].1) || !k.is_more_general(rules[at].0, left)) { at += 1 }
+        k.names[i].meaning.rules.insert(at, (left, right)) ?? ()
+    }
+    k.begin_round(i)
+    true
+}
+/// Takes the definition with this left side away. False, and a message, if there is none for a call.
+fn Kernel.undefine(mut k: Kernel, left: Term) -> bool {
+    let .Some(i) = k.owner(k.inside(left)) else { return false }
+    k.begin_round(i)
+    if k.is_name(left) { k.names[i].meaning.value = .None; return true }
+    if k.names[i].meaning.calls.remove(left) is .Some(_) { return true }
+    let (rules, mine) = (k.names[i].meaning.rules.clone(), k.with_numbered_names(left))
+    for at in 0..rules.len() { if k.with_numbered_names(rules[at].0) == mine { let _ = k.names[i].meaning.rules.try_remove(at); return true } }
+    k.say("Unset: ${k.shown(left)} has not been defined.")
+    false
+}
+
+/// `left = right` or `left := right`: the value of that is the right side, or `Null`, or `$Failed` if that cannot be defined.
+fn Kernel.set(mut k: Kernel, left: Term, right: Term, delayed: bool) -> Term fails { GivenUp } {
+    let done = match k.what(left) {
+        // `{a, b} = {1, 2}`
+        LIST => {
+            let clear = k.what(right) == LIST && k.len(right) == k.len(left)
+            if clear { for i in 0..k.len(left) { let _ = k.set(k.arg(left, i), k.arg(right, i), delayed)? } } else { k.say("Set: ${k.shown(left)} and ${k.shown(right)} are not lists of the same length.") }
+            clear
+        }
+        // `x[[2]] = 5`
+        PART if k.len(left) > 1 => {
+            let (x, where) = (k.arg(left, 0), k.spread([k.evaluate(a)? for a in k.args(left)[1..]], Term.of(SEQUENCE)))
+            let whole = k.evaluate(x)?
+            k.is_name(x) && k.with_part(whole, where, right) is .Some(y) && k.define(x, y)
+        }
+        ATTRIBUTES if k.len(left) == 1 => k.change_marks(k.arg(left, 0), right, ATTRIBUTES)
+        _ => {
+            let u = k.left_side(left)?
+            // `x = 5` also ends what was said about `x` under conditions.
+            if !delayed && k.is_name(u) && k.owner(u) is .Some(i) { k.names[i].meaning.rules = [r for r in k.names[i].meaning.rules.clone() if k.inside(r.0) != u] }
+            k.define(u, right)
+        }
+    }
+    if !delayed { right } else if done { Term.of(NULL) } else { k.name(FAILED) }
+}
+/// `x += 2` and its relatives. `x++` gives the old value, all others the new one. Nothing if `x`, or for a part of `x` the whole, has no value yet: `x=x+2` would need itself without an end.
+fn Kernel.change_value(mut k: Kernel, t: Term, by: Term) -> Option<Term> fails { GivenUp } {
+    let x = k.arg(t, 0)
+    if k.definition(k.left_side(if k.what(x) == PART && k.len(x) > 0 { k.arg(x, 0) } else { x })?)? is .None { k.say("${k.text_of(k.head(t))}: ${k.shown(x)} has no value that could be changed."); return .None }
+    let old = k.evaluate(x)?
+    let new = k.evaluate(match k.what(t) {
+        ADD_TO | INCREMENT | PRE_INCREMENT => k.make(PLUS, [old, by])
+        TIMES_BY => k.make(TIMES, [old, by])
+        DIVIDE_BY => k.make(DIVIDE, [old, by])
+        _ => k.make(SUBTRACT, [old, by])
+    })?
+    let _ = k.set(x, new, false)?
+    .Some(if k.what(t) == INCREMENT || k.what(t) == DECREMENT { old } else { new })
+}
+const FAILED: str = "$$Failed"
+/// The left side of a definition: only its arguments are worked out, and `f({x_})` is about a list, though `f` may be `Listable`.
+fn Kernel.left_side(mut k: Kernel, t: Term) -> Term fails { GivenUp } {
+    if k.what(t) == CONDITION && k.len(t) == 2 { return k.make(CONDITION, [k.left_side(k.arg(t, 0))?, k.arg(t, 1)]) }
+    if k.what(t) == HOLD_PATTERN && k.len(t) == 1 { return k.arg(t, 0) }
+    if k.is_applied(t) { k.prepare(t, false)?.0 } else { t }
+}
+/// `Clear(x, y)` takes the definitions away, `ClearAll` the marks, too.
+fn Kernel.clear(mut k: Kernel, t: Term) -> Term {
+    for a in k.args(t) {
+        if !k.is_name(a) || k.owner(a) is .None { k.say("Clear: ${k.shown(a)} is protected."); continue }
+        let i = k.owner(a) ?? 0
+        k.names[i].meaning = Meaning {}
+        if k.what(t) == CLEAR_ALL { k.names[i].marks = 0 }
+        k.begin_round(i)
+    }
+    Term.of(NULL)
+}
+
+/// When a rule fits: its left side and the condition in its right side, whatever the names in it are.
+fn Kernel.form_of_rule(mut k: Kernel, left: Term, right: Term) -> Term { let both = k.make(LIST, [left, k.condition_in(right)]); k.with_numbered_names(both) }
+/// The pattern with 1, 2 and so on for its names, in the order in which they occur.
+fn Kernel.with_numbered_names(mut k: Kernel, pattern: Term) -> Term {
+    let names: Vec<Term> = []
+    let _ = k.find_names(pattern, mut names)
+    let numbered = [(names[i], k.whole(i.to_i64() + 1)) for i in 0..names.len()]
+    k.fill_in(pattern, numbered, std.u64.MAX)
+}
+/// Collects the names of a pattern, and says how often they occur.
+fn Kernel.find_names(k: Kernel, t: Term, mut names: Vec<Term>) -> u64 {
+    if !k.notes[t.at.to_u64()].pattern { return 0 }
+    let many = 0u64
+    if k.what(t) == PATTERN && k.len(t) == 2 { many = 1; if !names.contains(k.arg(t, 0)) { names.push(k.arg(t, 0)) } }
+    many += k.find_names(k.head(t), mut names)
+    for a in k.args(t) { many += k.find_names(a, mut names) }
+    many
+}
+
+/// Whether `general` surely fits wherever `special` does, so that it has to be tried after it.
+fn Kernel.is_more_general(mut k: Kernel, general: Term, special: Term) -> bool {
+    let (names, others): (Vec<Term>, Vec<Term>) = ([], [])
+    if k.find_names(general, mut names) > names.len() && !k.repeats_too(k.inside(general), k.inside(special)) { return false }
+    let _ = k.find_names(special, mut others)
+    // The names do not matter.
+    k.covers(k.fill_in(general, [(n, ONE) for n in names], std.u64.MAX), k.fill_in(special, [(n, ONE) for n in others], std.u64.MAX))
+}
+/// Whether `special` has two equal arguments wherever `general` has: `f(x_, y_, x_)` is more general than `f(x_, x_, x_)`. A name that occurs twice in another way is not looked into.
+fn Kernel.repeats_too(k: Kernel, general: Term, special: Term) -> bool {
+    let (a, b, seen) = (k.args(general), k.args(special), 0u64)
+    let all: Vec<Term> = []
+    for i in 0..a.len() {
+        if (try a.index_of(a[i])) is .Ok(j) && j < i { if a.len() != b.len() || b[i] != b[j] { return false } } else { seen += k.find_names(a[i], mut all) }
+    }
+    seen == all.len()
+}
+fn Kernel.covers(mut k: Kernel, general: Term, special: Term) -> bool {
+    if general == special { return true }
+    // A condition or a test only makes it more special.
+    if k.wrapped(special) is .Some(s) { return k.covers(general, s) }
+    match k.what(special) {
+        PATTERN if k.len(special) == 2 => return k.covers(general, k.arg(special, 1))
+        ALTERNATIVES => return k.args(special).all({ s => k.covers(general, s) })
+        _ => {}
+    }
+    // One without patterns is tried before all that have a test.
+    if k.wrapped(general) is .Some(g) { return (k.what(general) == HOLD_PATTERN || !k.notes[special.at.to_u64()].pattern) && k.covers(g, special) }
+    match k.what(general) {
+        PATTERN if k.len(general) == 2 => return k.covers(k.arg(general, 1), special)
+        ALTERNATIVES => return k.args(general).any({ g => k.covers(g, special) })
+        BLANK if k.len(general) == 0 => return true
+        BLANK => return if k.what(special) == BLANK { false } else { k.head(special) == k.arg(general, 0) }
+        _ => {}
+    }
+    k.is_applied(general) && k.is_applied(special) && k.what(special) != BLANK && k.covers(k.head(general), k.head(special)) && k.covers_args(general, special)
+}
+/// Whether the arguments of `general` cover those of `special`, where one of them can cover several, or none. Where the head is flat, `x_` covers all of them.
+fn Kernel.covers_args(mut k: Kernel, general: Term, special: Term) -> bool {
+    // How many of `special` those of `general` up to here can cover: from each of these numbers the next one goes on.
+    let (many, reached) = (k.len(special), [i == 0 for i in 0..k.len(special) + 1])
+    for g in k.args(general) {
+        let ((least, most), one, next) = (k.takes(g), k.one_of(g), [false for _ in 0..many + 1])
+        if k.marks(k.head(general)) & IS_FLAT != 0 && k.takes_groups(g, k.head(general)) { most = std.u64.MAX }
+        for from in 0..many + 1 {
+            if !reached[from] { continue }
+            let (fewest, largest, end) = (0u64, 0u64, from)
+            while largest <= most {
+                if fewest >= least { next[end] = true }
+                if end == many || !k.covers(one, k.one_of(k.arg(special, end))) { break }
+                let (a, b) = k.takes(k.arg(special, end))
+                fewest = fewest.saturating_add(a)
+                largest = largest.saturating_add(b)
+                end += 1
+            }
+        }
+        reached = next
+    }
+    reached[many]
+}
+/// The pattern for one of the arguments that `p` can stand for.
+fn Kernel.one_of(mut k: Kernel, p: Term) -> Term {
+    match k.what(p) {
+        PATTERN if k.len(p) == 2 => k.one_of(k.arg(p, 1))
+        BLANK_SEQUENCE | BLANK_NULL_SEQUENCE => k.make(BLANK, k.args(p))
+        OPTIONAL | REPEATED | REPEATED_NULL if k.len(p) > 0 => k.one_of(k.arg(p, 0))
+        _ => p
+    }
+}
+
+/// The names of the marks, in the order of the alphabet.
+/// How they are typed does not matter.
+const MARK_NAMES: [(str, u32); 14] = [
+    ("Constant", IS_CONSTANT), ("Flat", IS_FLAT), ("HoldAll", IS_HOLD_FIRST | IS_HOLD_REST), ("HoldAllComplete", IS_HOLD_ALL_COMPLETE), ("HoldFirst", IS_HOLD_FIRST), ("HoldRest", IS_HOLD_REST), ("Listable", IS_LISTABLE)
+    ("NHoldAll", IS_N_HOLD_FIRST | IS_N_HOLD_REST), ("NHoldFirst", IS_N_HOLD_FIRST), ("NHoldRest", IS_N_HOLD_REST), ("NumericFunction", IS_NUMERIC_FUNCTION), ("OneIdentity", IS_ONE_IDENTITY), ("Orderless", IS_ORDERLESS), ("SequenceHold", IS_SEQUENCE_HOLD)
+]
+/// `{Flat, Listable}`: all marks of a name, where one that is a part of another one there is left out.
+fn Kernel.attributes(mut k: Kernel, name: Term) -> Term {
+    let (marks, all): (u32, Vec<Term>) = (k.marks(name), [])
+    let whole = [m.1 for m in MARK_NAMES if marks & m.1 == m.1 && m.1 & m.1 - 1 != 0]
+    for (text, mark) in MARK_NAMES { if marks & mark == mark && !whole.any({ w => w != mark && w & mark != 0 }) { all.push(k.name(text)) } }
+    if name.at < KNOWN { all.push(k.name("Protected")) }
+    all.sort_by({ a, b => k.compare(a, b) })
+    k.make(LIST, all)
+}
+/// The marks of these names, one or a list. Nothing if there is another one.
+fn Kernel.marks_in(k: Kernel, t: Term) -> Option<u32> {
+    let marks = 0u32
+    for a in k.args_of(t, LIST) { let .Some(i) = MARK_NAMES.find_index({ m => std.text.lower(m.0) == std.text.lower(k.text_of(a)) }) else { return .None }; marks |= MARK_NAMES[i].1 }
+    .Some(marks)
+}
+/// `SetAttributes(names, marks)`, `ClearAttributes(names, marks)` or `Attributes(name) = marks`. False if it is not known what is meant.
+fn Kernel.change_marks(mut k: Kernel, names: Term, marks: Term, how: u32) -> bool {
+    let .Some(change) = k.marks_in(marks) else { return false }
+    for name in k.args_of(names, LIST) {
+        if !k.is_name(name) { return false }
+        let .Some(i) = k.owner(name) else { return false }
+        let old = k.names[i].marks
+        k.names[i].marks = match how { SET_ATTRIBUTES => old | change, CLEAR_ATTRIBUTES => old & (change ^ std.u32.MAX), _ => change }
+        k.begin_round(i)
+    }
+    true
+}

@@ -1,4 +1,4 @@
-# Writes algebra/number/reference.txt, from the top folder: what Python's own whole numbers and fractions give for numbers of all sizes.
+# Writes symbloo/number/reference.txt, from the top folder: what Python's own whole numbers and fractions give for numbers of all sizes.
 import random,math,sys
 from fractions import Fraction as F
 r=random.Random(20261229); out=[]
@@ -32,4 +32,4 @@ special=[F(1,2**1074),F(1,2**1075),F(3,2**1075),F(3,2**1076),F(2**53+1),F(2**53+
 for x in special+[F(n(60),2**r.randrange(1,1140)) for _ in range(150)]+[F(n(1100),abs(n(r.randrange(1,1100)))+1) for _ in range(100)]:
     out.append(f'double {show(x)} {double(x).hex()}')
 for t,v in (('0.1',F(1,10)),('-0.25',F(-1,4)),('1.5e-3',F(3,2000)),('2E3',F(2000)),('.5',F(1,2)),('-.5',F(-1,2)),('7.',F(7)),('+3/6',F(1,2)),('12/8',F(3,2)),('1.0e0',F(1)),('100000000000000000000000.5',F(200000000000000000000001,2))): out.append(f'reads {t} {show(v)}')
-open('algebra/number/reference.txt','w',encoding='utf-8',newline='\n').write('\n'.join(out)+'\n'); print(len(out),'lines',sum(map(len,out))//1024,'KB')
+open('symbloo/number/reference.txt','w',encoding='utf-8',newline='\n').write('\n'.join(out)+'\n'); print(len(out),'lines',sum(map(len,out))//1024,'KB')

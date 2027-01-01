@@ -1,4 +1,4 @@
-# Writes algebra/poly/reference.txt, from the top folder: what SymPy 1.14.0 gives for polynomials in one to nine letters.
+# Writes symbloo/poly/reference.txt, from the top folder: what SymPy 1.14.0 gives for polynomials in one to nine letters.
 import random
 from sympy import ring, ZZ, sympify
 r=random.Random(20261229); out=[]; NAMES='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -82,4 +82,4 @@ for k in range(120):
     if k%3==0: b,d=b*g,d*g
     if k%9==0: c,d=-a,b
     add('ratio',n,a,b,c,d,*low(a*d+b*c,b*d),*low(a*c,b*d),*low(a*d,b*c))
-open('algebra/poly/reference.txt','w',encoding='utf-8',newline='\n').write('\n'.join(out)+'\n'); print(len(out),'lines',sum(map(len,out))//1024,'KB')
+open('symbloo/poly/reference.txt','w',encoding='utf-8',newline='\n').write('\n'.join(out)+'\n'); print(len(out),'lines',sum(map(len,out))//1024,'KB')

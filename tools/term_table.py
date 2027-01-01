@@ -1,8 +1,8 @@
-# Writes algebra/term/reference.txt anew, from the top folder: each line there has something to ask, and behind it what Symja 3.2.0 answers. New questions can be added without an answer.
+# Writes symbloo/term/reference.txt anew, from the top folder: each line there has something to ask, and behind it what Symja 3.2.0 answers. New questions can be added without an answer.
 # It needs Java 21 or newer, and a folder with the jars of org.matheclipse:matheclipse-core:3.2.0 and of all that it rests on:   python tools/term_table.py FOLDER
 import subprocess, sys
 
-TABLE = 'algebra/term/reference.txt'
+TABLE = 'symbloo/term/reference.txt'
 
 def split(full):
     """The arguments of List(...), at its own commas."""
