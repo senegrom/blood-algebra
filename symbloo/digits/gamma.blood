@@ -106,6 +106,39 @@ fn tangent_numbers(count: u64) -> Vec<Whole> {
     for k in 1..count { for j in k..count { t[j] = t[j - 1].mul(Whole.of((j - k).to_i64())).add(t[j].mul(Whole.of((j - k + 2).to_i64()))) } }
     t
 }
+/// The number of Bernoulli at the place `n`: from the second one on 0 at the odd places, and at the others it comes from a tangent number.
+fn bernoulli(n: u64) -> Fraction {
+    if n < 2 { return if n == 0 { Fraction.small(1) } else { Fraction.small(-1, 2) } }
+    if n % 2 == 1 { return Fraction.small(0) }
+    let (i, power) = (n / 2, Whole.of(1).shl(n))
+    let y = if i <= TANGENTS.len() { Fraction.of(TANGENTS[i - 1].mul(Whole.of_u64(n)), power.mul(power.sub(Whole.of(1)))) } else { bernoulli_by_zeta(n) }
+    if i % 2 == 0 { y.neg() } else { y }
+}
+/// The same without its sign, 2 n! zeta (n) / (2 pi)^n, by itself. By K. von Staudt and T. Clausen the number below the line is the product of all primes p for which p - 1 divides `n`, so that above it is the whole number nearest to what comes out.
+fn bernoulli_by_zeta(n: u64) -> Fraction {
+    let (below, all) = (Whole.of(1), Whole.of(1).product_of_steps(Whole.of(1), n))
+    for d in 1..=n { if n % d == 0 && Whole.of_u64(d + 1).is_prime() { below = below.mul(Whole.of_u64(d + 1)) } }
+    let w = all.bits().to_i64() + below.bits().to_i64() + 40 - (2.65 * n.to_f64()).to_i64()
+    let circle = Real.pi(w + 30).shift(1).pow(n.to_i64(), w) ?? Real.small(1)
+    Fraction.of(Real.of(all.mul(below)).shift(1).div(circle, w).mul(product_of_primes(n, false, w), w).nearest(), below)
+}
+/// The number of Euler at the place `n`, which is even, without its sign: 2 n! (2 / pi)^(n + 1) (1 - 1 / 3^(n + 1) + 1 / 5^(n + 1) - ..).
+fn euler_number(n: u64) -> Whole {
+    if n == 0 { return Whole.of(1) }
+    let all = Whole.of(1).product_of_steps(Whole.of(1), n)
+    let w = all.bits().to_i64() + 40 - (0.65 * n.to_f64()).to_i64()
+    let circle = Real.pi(w + 30).shift(-1).pow(n.to_i64() + 1, w) ?? Real.small(1)
+    Real.of(all).shift(1).div(circle, w).mul(product_of_primes(n + 1, true, w), w).nearest()
+}
+/// The sum of 1 / k^n for all k by Euler's product of 1 / (1 - 1 / p^n) for all primes p, as far as these are more than 1 with `w` digits. With `odd` only odd k count, and those that leave 3 when they are divided by 4 with a minus.
+fn product_of_primes(n: u64, odd: bool, w: i64) -> Real {
+    let y = Real.small(1)
+    for p in primes_between(if odd { 3 } else { 2 }, ((w + 2).to_f64() / n.to_f64()).exp2().to_u64() + 2) {
+        let part = Real.small(1).div(Real.small(p.to_i64()).pow(n.to_i64(), w) ?? Real.small(1), w)
+        y = y.mul(Real.small(1).add(if odd && p % 4 == 3 { part } else { part.neg() }, w), w)
+    }
+    Real.small(1).div(y, w)
+}
 /// (y - 1/2) ln y - y + 1 / (12 y) - 1 / (360 y^3) + .. for y = z + `n`, which is ln gamma y - ln (2 pi) / 2, with `w` places behind the point, or fewer for a `z` that is too long.
 fn Complex.stirling(z: Complex, n: i64, w: i64) -> Complex {
     let p = w + 8 + std.num.max(z.size(), 0) - z.digits_beyond(w) + binary_length(z.size()) + binary_length(n)

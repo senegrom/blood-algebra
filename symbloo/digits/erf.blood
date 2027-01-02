@@ -68,7 +68,7 @@ fn Complex.erf_near(z: Complex, w: i64) -> (Complex, i64) {
 }
 /// erfc z = e^(-z^2) / (z sqrt pi) (1 - 1 / (2 z^2) + 1 3 / (2 z^2)^2 - ..) for a `z` that is far enough out and not left of 0, wrong by less than 2^-w of its size.
 fn Complex.erfc_far(z: Complex, w: i64) -> Option<Complex> {
-    if z.size() > 1000 { return .None }
+    if z.size() > 1100 { return .None }
     let p = w + 8
     let square = z.mul(z, p + 2 * std.num.max(z.size(), 0))
     let step = Complex.real(Real.small(1, -1)).div(square, p).neg()

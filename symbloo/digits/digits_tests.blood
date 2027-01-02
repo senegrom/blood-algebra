@@ -358,3 +358,21 @@ test "more digits do not change those that are there, and texts give the same nu
         assert Real.parse(y.to_text(bits * 3 / 10 + 3), bits)? == y
     }
 }
+
+test "zeta left of 0 comes from the other side, within the error that it tells, and as quickly far away" {
+    let one = Complex.small(1)
+    // zeta (s, 2) = zeta s - 1 is added up from its terms, with so many digits that enough are left.
+    for i in 0..60i64 {
+        let s = Complex { re: Real.small(-(i * 37 % 300) - 1).div(Real.small(10), 200), im: Real.small(i * 53 % 200 - 100).div(Real.small(10), 200) }
+        let (.Some((y, off)), .Some((rest, _))) = (s.zeta(one, 100), s.zeta(Complex.small(2), 600)) else { assert false; return }
+        assert y.sub(one, 600).sub(rest, 600).size() <= off && off < y.size() - 90
+    }
+    // By mpmath
+    for (x, re, im) in [(-300i64, "3.901787238251312441841893224307144964764e375", "4.658226196622401540053840724481363693752e374"), (-3000, "-9.990997472066090159790421090049358367328e6735", "4.285260034806583807004304411144777726818e6736")] {
+        let .Some((y, _)) = Complex { re: Real.small(x), im: Real.small(2) }.zeta(one, 140) else { assert false; return }
+        assert units_off(y.re, Real.parse(re, 200)?, 120) < 1.0 && units_off(y.im, Real.parse(im, 200)?, 120) < 1.0
+    }
+    assert Complex.small(-4).zeta(one, 100) is .Some((y, _)) && y.is_zero()
+    // Other sums of this kind have no such way, and so far away no value, rather than one after minutes.
+    assert Complex.small(-3000).zeta(Complex.small(1, -1), 100) is .None
+}
