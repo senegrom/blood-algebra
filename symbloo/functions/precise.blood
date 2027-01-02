@@ -1,0 +1,171 @@
+/// Decimals with as many digits as wanted, as `N(Pi, 30)` gives them, and functions of them. A number knows how many of its digits are right, see `digits/sure.blood`.
+// Which digits are right follows SignificanceArithmetic.java in Symja, Copyright (C) 2009-2026 the Symja team, LGPL-3.0, see NOTICE.md.
+namespace symbloo
+
+/// 10^-a, with the digits of a double.
+fn tenth_to(a: f64) -> Real { let (twos, whole) = (-a * 3.321928094887362, (-a * 3.321928094887362).floor()); (Real.of_f64(2.0f64.pow(twos - whole)) ?? Real.small(1)).shift(whole.to_i64()) }
+/// How far off something is at most, if it has so many right digits. An exact one is not off at all.
+fn Sure.off(s: Sure) -> Real { if s.p == std.f64.INFINITY { Real.small(0) } else { tenth_to(s.accuracy()) } }
+
+/// A value with `p` right digits, or with as many as are certain. What can be 0 is a 0 that is off by as much as it can be something else.
+fn Close.with_right(z: Close, p: f64) -> Number {
+    if z.can_be_zero() { let off = z.off(); return .Long { x: Sure { x: Real.small(0), p: if off.is_zero() { std.f64.INFINITY } else { -off.log10() } } } }
+    let right = std.f64.min(p, z.digits().to_f64() * 0.3010299956639812)
+    if z.is_real() { return .Long { x: Sure.of(z.re.x, right) } }
+    if z.re.is_zero() { return .LongComplex { re: Sure { x: Real.small(0), p: std.f64.INFINITY }, im: Sure.of(z.im.x, right) } }
+    // The error of both parts together is that of the number.
+    let places = right - z.re.x.mul(z.re.x, 60).add(z.im.x.mul(z.im.x, 60), 60).log10() / 2.0 + 0.1505149978319906
+    .LongComplex { re: Sure.with_accuracy(z.re.x, places), im: Sure.with_accuracy(z.im.x, places) }
+}
+/// The value of an expression without letters, with `p` right digits. What has fewer already keeps those, and a double stays one. Nothing if it has no value.
+fn Kernel.with_digits(mut k: Kernel, t: Term, p: f64) -> Option<Term> fails { GivenUp } {
+    match k.number_of(t) {
+        .Some(.Double { .. } | .DoubleComplex { .. }) => return .Some(t)
+        .Some(.Long { x }) => { let y = if x.p <= p { x.clone() } else { Sure.of(x.x, p) }; return .Some(k.number(.Long { x: move y })) }
+        .Some(.LongComplex { re, im }) => {
+            let (u, v) = (if re.p <= p || re.is_exactly_0() { re.clone() } else { Sure.of(re.x, p) }, if im.p <= p { im.clone() } else { Sure.of(im.x, p) })
+            return .Some(k.number(.LongComplex { re: move u, im: move v }))
+        }
+        _ => if t == ZERO { return .Some(t) }
+    }
+    let .Some(z) = k.value_with(t, bits_for_right(p))? else { return .None }
+    let n = z.with_right(p)
+    .Some(k.number(move n))
+}
+
+/// A function of numbers that know their right digits, `t`.
+fn Kernel.by_right_digits(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
+    let (args, sures, most): (Vec<Close>, Vec<(Sure, Sure)>, f64) = ([], [], 1.0)
+    for a in k.args(t) {
+        let .Some(n) = k.number_of(a) else { return .None }
+        args.push(n.close(200))
+        let exact = Sure { x: Real.small(0), p: std.f64.INFINITY }
+        let (re, im) = match n { .Long { x } => (x.clone(), exact), .LongComplex { re, im } => (re.clone(), im.clone()), _ => (exact.clone(), exact) }
+        for p in [re.p, im.p] { if p < 1.0e8 { most = std.f64.max(most, p) } }
+        sures.push((re, im))
+    }
+    let (name, w) = (k.what(t), bits_for_right(most) + 90)
+    // Exact ones beside them, such as 1/3, with as many digits.
+    for i in 0..args.len() { if k.number_of(k.arg(t, i)) is .Some(n) { args[i] = n.close(w) } }
+    k.limits.check()?
+    let .Some(z) = value_of_call(name, args, w) else { return k.as_if_exact(t)? }
+    let (off_re, off_im) = (Real.small(0), Real.small(0))
+    for i in 0..args.len() { for upright in [false, true] {
+        let e = (if upright { sures[i].1 } else { sures[i].0 }).off()
+        if e.is_zero() { continue }
+        let (u, v) = change_of_call(name, args, z, i, upright, e, w)
+        off_re = off_re.add(u, 60)
+        off_im = off_im.add(v, 60)
+    } }
+    let (re, im) = (z.re.with_off(off_re, most), z.im.with_off(off_im, most))
+    // Near a pole not even the size is known. All poles of these lie on the real line, and those of a power where its base is 0.
+    let near_pole = has_poles(name) && sures.all({ s => s.1.x.is_zero() }) || name == POWER && sures[0].0.x.is_zero() && sures[0].1.x.is_zero()
+    if re.x.is_zero() && im.x.is_zero() && z.middle().size() > 0 && near_pole { return .Some(Term.of(COMPLEX_INFINITY)) }
+    .Some(k.number(.LongComplex { re: move re, im: move im }))
+}
+/// Off by as much as this. If it is not off at all, as the quarter of a circle in `ArcSin(3.0`20)`, it has some more than `p` right digits, and what is exactly 0 stays that.
+fn Span.with_off(s: Span, off: Real, p: f64) -> Sure { if s.is_zero() && off.is_zero() { Sure { x: Real.small(0), p: std.f64.INFINITY } } else if off.is_zero() { Sure.of(s.x, p + 16.0) } else { Sure.with_accuracy(s.x, -off.log10()) } }
+fn has_poles(name: u32) -> bool { match name { TAN | COT | SEC | CSC | COTH | CSCH | GAMMA | POLY_GAMMA | LOG_GAMMA | ZETA | BETA => true, _ => false } }
+fn value_of_call(name: u32, args: [Close], w: i64) -> Option<Close> {
+    let d = Digits { w }
+    if name != POWER || args.len != 2 { return d.call(name, args.to_vec()) }
+    let e = args[1].re
+    if args[1].is_real() && e.off.is_zero() && e.x.size() < 60 && e.x.shift(20).is_whole() { return d.rational_power(args[0].clone(), e.x.to_fraction()) }
+    d.power(args[0].clone(), args[1].clone())
+}
+/// How much both parts of a function change when one part of an argument is off by `e`: by its slope there, or if it has none, as at the end of a root, by its values at both ends.
+fn change_of_call(name: u32, args: [Close], z: Close, i: u64, upright: bool, e: Real, w: i64) -> (Real, Real) {
+    let (slope, ends): ((Real, Real), (Real, Real)) = ((Real.small(0), Real.small(0)), (Real.small(0), Real.small(0)))
+    for (by, near) in [(e.clone(), false), (e.neg(), false), (e.shift(-30), true), (e.shift(-30).neg(), true)] {
+        let moved = args.to_vec()
+        let y = (if upright { moved[i].im.x } else { moved[i].re.x }).add(by, EXACT_BITS)
+        if upright { moved[i].im = Span.exact(move y) } else { moved[i].re = Span.exact(move y) }
+        let .Some(v) = value_of_call(name, moved, w) else { continue }
+        // Beyond the end of a real function there are others.
+        if z.is_real() && !v.is_real() && !upright { continue }
+        let (u, t) = (v.re.x.sub(z.re.x, 60).abs(), v.im.x.sub(z.im.x, 60).abs())
+        if near { slope = (larger_of(slope.0, u.shift(30)), larger_of(slope.1, t.shift(30))) } else { ends = (larger_of(ends.0, u), larger_of(ends.1, t)) }
+    }
+    (the_likelier(slope.0, ends.0), the_likelier(slope.1, ends.1))
+}
+fn larger_of(a: Real, b: Real) -> Real { if a > b { a.clone() } else { b.clone() } }
+fn the_likelier(slope: Real, ends: Real) -> Real { if ends.is_zero() || slope.shift(3) > ends && ends.shift(3) > slope { slope.clone() } else { ends.clone() } }
+
+/// What a function is where it has no value that is a number: infinite, or `Indeterminate`.
+fn Kernel.as_if_exact(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
+    let exact: Vec<Term> = []
+    for a in k.args(t) { let .Some(n) = k.exactly(a) else { return .None }; exact.push(n) }
+    let u = k.evaluate(k.apply(k.head(t), exact))?
+    if k.what(u) == DIRECTED_INFINITY || u == Term.of(INDETERMINATE) { .Some(u) } else { .None }
+}
+
+/// The most right digits that one of these numbers has.
+fn Kernel.best_digits(k: Kernel, all: [Term]) -> f64 {
+    let most = 0.0
+    for t in all { for s in match k.number_of(t) { .Some(.Long { x }) => [x.clone()].to_vec(), .Some(.LongComplex { re, im }) => [re.clone(), im.clone()].to_vec(), _ => Vec.new<Sure>() } { if s.p < 1.0e8 { most = std.f64.max(most, s.p) } } }
+    most
+}
+/// How many digits a second argument of `N` asks for, 0 for a double. Nothing if it is no number, or below 0.
+fn Kernel.digits_wanted(mut k: Kernel, t: Term) -> Option<f64> fails { GivenUp } {
+    if t == Term.of(MACHINE_PRECISION) { return .Some(0.0) }
+    let .Some(x) = k.near(t)? else { return .None }
+    if x.real && x.re >= 0.0 && x.re < 1.0e6 { .Some(x.re) } else { .None }
+}
+
+/// Both errors of a number, and its size: for `Precision` and `Accuracy`. Nothing for an exact one.
+fn Number.off_and_size(a: Number) -> Option<(Real, Real)> {
+    match a {
+        .Long { x } => .Some((x.off(), x.x.abs()))
+        .LongComplex { re, im } => { let (u, v) = (re.off(), im.off()); .Some((u.mul(u, 60).add(v.mul(v, 60), 60).sqrt(60)?, re.x.mul(re.x, 60).add(im.x.mul(im.x, 60), 60).sqrt(60)?)) }
+        _ => .None
+    }
+}
+/// `Precision(t)`, or `Accuracy(t)` if `places`: how many digits are right, or how many places behind the point, of the worst number in it. Infinity if all is exact.
+fn Kernel.right_digits(mut k: Kernel, t: Term, places: bool) -> Term {
+    let least = std.f64.INFINITY
+    let doubles = k.add_right_digits(t, places, mut least)
+    // As soon as there is a double only its 16 digits count.
+    if doubles && !places { return k.whole(16) }
+    if least == std.f64.INFINITY { return k.make(DIRECTED_INFINITY, [ONE]) }
+    if (least - least.round()).abs() < 1.0e-9 && !places { k.whole(least.round().to_i64()) } else { k.double(least) }
+}
+fn Kernel.add_right_digits(k: Kernel, t: Term, places: bool, mut least: f64) -> bool {
+    if k.number_of(t) is .Some(n) {
+        if n.off_and_size() is .Some((off, size)) { least = std.f64.min(least, if places { -off.log10() } else if size.is_zero() { 0.0 } else { size.log10() - off.log10() }); return false }
+        if n.is_exact() { return false }
+        let (re, im) = n.to_f64s()
+        let size = larger(re, im)
+        least = std.f64.min(least, if !places { DIGITS_OF_A_DOUBLE } else if size == 0.0 { 323.60724533877976 } else { DIGITS_OF_A_DOUBLE - size.log10() })
+        return true
+    }
+    let any = false
+    for a in k.args(t) { any = k.add_right_digits(a, places, mut least) || any }
+    any
+}
+/// `SetPrecision(t, p)`, or `SetAccuracy(t, p)` if `places`: every number in it with so many right digits, a double with those that it has in the binary system. With `Infinity` it is the fraction that it is exactly.
+fn Kernel.with_right_digits(mut k: Kernel, t: Term, wanted: Term, places: bool) -> Option<Term> fails { GivenUp } {
+    if k.what(wanted) == DIRECTED_INFINITY { return .Some(k.each_number(t, std.f64.INFINITY, places)?) }
+    if wanted == Term.of(MACHINE_PRECISION) { return .Some(k.numeric(t)?) }
+    let .Some(p) = k.near(wanted)? else { return .None }
+    if p.real { .Some(k.each_number(t, p.re, places)?) } else { .None }
+}
+/// Every number and constant in it, but for exponents and what a function holds.
+fn Kernel.each_number(mut k: Kernel, t: Term, p: f64, places: bool) -> Term fails { GivenUp } {
+    if k.is_number(t) || !k.is_applied(t) && k.notes[t.at.to_u64()].numeric { return k.with_right(t, p, places)? ?? t }
+    if !k.is_applied(t) || k.what(t) == DIRECTED_INFINITY { return t }
+    let (args, marks) = (k.args(t), k.marks(k.head(t)))
+    for i in 0..args.len() {
+        let held = marks & (if i == 0 { IS_N_HOLD_FIRST | IS_HOLD_FIRST } else { IS_N_HOLD_REST | IS_HOLD_REST } | IS_HOLD_ALL_COMPLETE) != 0
+        if held || k.what(t) == TIMES && args[i] == MINUS_ONE || k.what(t) == POWER && i == 1 { continue }
+        args[i] = k.each_number(args[i], p, places)?
+    }
+    k.apply(k.each_number(k.head(t), p, places)?, args)
+}
+fn Kernel.with_right(mut k: Kernel, x: Term, p: f64, places: bool) -> Option<Term> fails { GivenUp } {
+    let exact = k.exactly(x) ?? x
+    if p == std.f64.INFINITY { return .Some(exact) }
+    if exact == ZERO { return .Some(if places { k.number(.Long { x: Sure { x: Real.small(0), p } }) } else { ZERO }) }
+    let more = 0.0
+    if places && k.value_with(exact, 60)? is .Some(z) { more = z.re.x.mul(z.re.x, 60).add(z.im.x.mul(z.im.x, 60), 60).log10() / 2.0 }
+    k.with_digits(exact, p + more)?
+}
