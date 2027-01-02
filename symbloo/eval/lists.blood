@@ -68,11 +68,13 @@ fn Kernel.with_part(mut k: Kernel, x: Term, where: [Term], new: Term) -> Option<
 fn Kernel.levels(k: Kernel, t: Term) -> Option<Levels> {
     if t == Term.of(ALL) { return .Some(Levels { from: 0, to: std.i64.MAX }) }
     let bounds: Vec<i64> = []
-    for a in k.args_of(t, LIST) { if k.small(a) is .Some(n) { bounds.push(n) } else if k.what(a) == DIRECTED_INFINITY { bounds.push(std.i64.MAX) } else { return .None } }
+    for a in k.args_of(t, LIST) { if k.small(a) is .Some(n) { bounds.push(n) } else if k.what(a) == DIRECTED_INFINITY { bounds.push(if k.args(a) == [MINUS_ONE] { -std.i64.MAX } else { std.i64.MAX }) } else { return .None } }
     match bounds.len() { 1 => .Some(Levels { from: if k.what(t) == LIST { bounds[0] } else { 1 }, to: bounds[0] }), 2 => .Some(Levels { from: bounds[0], to: bounds[1] }), _ => .None }
 }
+/// How many calls stand in one another, with the innermost name or number: 1 for `x`, 2 for `f(x)`. Heads do not count.
+fn Kernel.levels_in(k: Kernel, x: Term) -> i64 { let most = 0i64; for a in k.parts_of(x) { most = std.num.max(most, k.levels_in(a)) }; if k.is_applied(x) && most == 0 { 2 } else { most + 1 } }
 fn Kernel.is_at(k: Kernel, x: Term, l: Levels, level: i64) -> bool {
-    let depth = k.notes[x.at.to_u64()].depth.to_i64() + 1
+    let depth = if l.from < 0 || l.to < 0 { k.levels_in(x) } else { 0 }
     (if l.from >= 0 { level >= l.from } else { depth <= -l.from }) && (if l.to >= 0 { level <= l.to } else { depth >= -l.to })
 }
 /// `Map(f, x)` puts `f` around the parts of these levels, `Apply` makes it their head. The inner ones come first.
@@ -115,6 +117,7 @@ fn Kernel.is_free_at(mut k: Kernel, x: Term, pattern: Term, l: Levels, level: i6
 /// The values from `a` to `b` in steps, at most as many as a list may have entries. Nothing if it is not clear how many that are.
 fn Kernel.run_of(mut k: Kernel, a: Term, b: Term, step: Term) -> Option<Vec<Term>> fails { GivenUp } {
     if k.what(step) == DIRECTED_INFINITY { return .None }
+    if k.what(b) == DIRECTED_INFINITY && k.args(b) == [ONE] && k.sign(step)? == .Some(-1) { return .Some([]) }
     let times = k.evaluate(k.make(TIMES, [k.make(PLUS, [b, k.make(TIMES, [MINUS_ONE, a])]), k.make(POWER, [step, MINUS_ONE])]))?
     let .Some(x) = k.near(times)? else { return .None }
     if !x.real { return .None }
@@ -138,16 +141,16 @@ fn Kernel.range(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
     let (from, to) = if args.len() == 1 { (ONE, args[0]) } else { (args[0], args[1]) }
     if k.run_of(from, to, if args.len() == 3 { args[2] } else { ONE })? is .Some(all) { .Some(k.make(LIST, all)) } else { .None }
 }
-/// `Table(x, {i, 3}, {j, i, 5})`: what `x` is worth for all these values, in lists of lists.
-fn Kernel.table(mut k: Kernel, x: Term, iterators: [Term]) -> Option<Term> fails { GivenUp } {
+/// `Table(x, {i, 3}, {j, i, 5})`: what `x` is worth for all these values, in lists of lists, or, for a loop, nothing but empty ones.
+fn Kernel.table(mut k: Kernel, x: Term, iterators: [Term], keep: bool = true) -> Option<Term> fails { GivenUp } {
     let .Some((name, values)) = k.iterator(iterators[0])? else { return .None }
     let (all, before, clear): (Vec<Term>, Meaning, bool) = ([], if name is .Some(n) { k.exchange_meaning(n, Meaning {}) } else { Meaning {} }, true)
     let result = try {
         for v in values {
             k.count_step()?
             if name is .Some(n) { let _ = k.define(n, v) }
-            let y = if iterators.len() == 1 { Option.Some(k.evaluate(x)?) } else { k.table(x, iterators[1..])? }
-            if y is .Some(z) { all.push(z) } else { clear = false; break }
+            let y = if iterators.len() > 1 { k.table(x, iterators[1..], keep)? } else { Option.Some(if keep { k.evaluate(x)? } else { k.run(x)? }) }
+            if y is .Some(z) { if keep { all.push(z) } } else { clear = false; break }
         }
     }
     if name is .Some(n) { let _ = k.exchange_meaning(n, move before) }
@@ -180,8 +183,8 @@ fn Kernel.sort(mut k: Kernel, t: Term) -> Term fails { GivenUp } {
     if k.len(t) == 1 { args.sort_by({ a, b => k.compare(a, b) }) } else { args.sort_by({ a, b => k.compare_by(k.arg(t, 1), a, b)? })? }
     k.apply(k.head(x), args)
 }
-/// Two of which each can stand before the other, or none, are equal and stay in their order, so it does not matter whether that is `<` or `<=`.
+/// Two of which each can stand before the other, or none, are equal and stay in their order, so it does not matter whether that is `<` or `<=`. `Order` says 1 for yes and -1 for no.
 fn Kernel.compare_by(mut k: Kernel, before: Term, a: Term, b: Term) -> Ordering fails { GivenUp } {
-    let (first, second) = (k.evaluate(k.apply(before, [a, b]))? != Term.of(FALSE), k.evaluate(k.apply(before, [b, a]))? != Term.of(FALSE))
-    second.cmp(first)
+    let (first, second) = (k.evaluate(k.apply(before, [a, b]))?, k.evaluate(k.apply(before, [b, a]))?)
+    (second != Term.of(FALSE) && second != MINUS_ONE).cmp(first != Term.of(FALSE) && first != MINUS_ONE)
 }

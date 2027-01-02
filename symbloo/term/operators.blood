@@ -19,7 +19,7 @@ const BIND_PATTERN: u32 = 150
 const BIND_FUNCTION: u32 = 90
 
 /// `f@x` and `x//f` are `f(x)` itself, so they have no name.
-const OPERATORS: [Operator; 57] = [
+const OPERATORS: [Operator; 58] = [
     Operator { sign: "::", name: MESSAGE_NAME, bind: 750, place: .Together }
     Operator { sign: "?", name: PATTERN_TEST, bind: 680, place: .Left }
     Operator { sign: "=.", name: UNSET, bind: 670, place: .Behind }
@@ -55,6 +55,7 @@ const OPERATORS: [Operator; 57] = [
     Operator { sign: ">=", name: GREATER_EQUAL, bind: BIND_COMPARISON, place: .Together }
     Operator { sign: "===", name: SAME_Q, bind: 289, place: .Together }
     Operator { sign: "=!=", name: UNSAME_Q, bind: 289, place: .Together }
+    Operator { sign: "∈", name: ELEMENT, bind: 250, place: .Together }
     Operator { sign: "!", name: NOT, bind: 230, place: .Before }
     Operator { sign: "&&", name: AND, bind: 225, place: .Together }
     Operator { sign: "||", name: OR, bind: 215, place: .Together }

@@ -14,6 +14,7 @@ fn Kernel.raise(mut k: Kernel, t: Term) -> Term fails { GivenUp } {
 /// `x^e`, which is `t`.
 fn Kernel.power_with(mut k: Kernel, t: Term, x: Term, e: Term) -> Term fails { GivenUp } {
     if k.what(x) == DIRECTED_INFINITY || k.what(e) == DIRECTED_INFINITY { return k.power_with_infinity(t, x, e)? }
+    if x == Term.of(EULER) && k.is_decimal(e) { return k.power_by_digits(x, e) ?? t }
     if k.number_of(x) is .Some(n) && n.is_zero() { return k.power_of_zero(t, e)? }
     if k.is_number(x) && k.is_number(e) { return k.power_of_numbers(t, x, e)? }
     if k.number_of(e) is .Some(n) && n.is_zero() { return ONE }
@@ -23,6 +24,8 @@ fn Kernel.power_with(mut k: Kernel, t: Term, x: Term, e: Term) -> Term fails { G
     if k.whole_number(e) is .Some(n) { return k.whole_power(t, x, n)? }
     if x == Term.of(EULER) { if k.exponential(e) is .Some(u) { return u } } else if k.with_logarithm(x, e) is .Some(u) { return u }
     if k.what(x) == POWER && k.len(x) == 2 && k.can_join_exponents(k.arg(x, 0), k.arg(x, 1), e)? { return k.power_of_power(x, e)? }
+    // `Sqrt(Re(x)^2)` is `Abs(Re(x))`.
+    if k.what(x) == POWER && k.len(x) == 2 && k.rational(e) is .Some(_) && k.whole_number(k.arg(x, 1)) is .Some(n) && n.is_even() && !k.notes[x.at.to_u64()].numeric && k.is_surely_real(k.arg(x, 0))? { return k.make(POWER, [k.make(ABS, [k.arg(x, 0)]), k.make(TIMES, [k.arg(x, 1), e])]) }
     if k.what(x) == TIMES && k.take_out(x, e)? is .Some(u) { return u }
     if k.rational(e) is .Some(f) && k.is_exact_constant(x) { return k.one_root(t, x, f)? }
     // `(2/3)^(-x)` is `(3/2)^x`.
@@ -34,7 +37,7 @@ fn Kernel.one_root(mut k: Kernel, t: Term, x: Term, f: Fraction) -> Term fails {
     if f.denominator().is_even() && k.square_root(x) is .Some((root, below)) { let twice = k.fraction(f.mul(Fraction.small(2))); return k.make(TIMES, [k.make(POWER, [root, twice]), k.make(POWER, [below, k.fraction(f.neg())])]) }
     if k.is_too_large(x, f) { return t }
     let roots = Roots.new()
-    let _ = k.add_root(mut roots, x, Exponent { e: f.clone(), rest: [], from: 0 })?
+    if !k.add_root(mut roots, x, Exponent { e: f.clone(), rest: [], from: 0 })? { return t }
     let factors = k.put_roots(.Whole { n: Whole.of(1) }, move roots, [])?
     if factors.len() == 1 { factors[0] } else { k.make(TIMES, factors) }
 }
@@ -78,20 +81,26 @@ fn Kernel.power_of_numbers(mut k: Kernel, t: Term, x: Term, e: Term) -> Term fai
 }
 /// By doubles, for one of them is a decimal. It stays as it is if that is too large.
 fn Kernel.decimal_power(mut k: Kernel, t: Term, x: Term, e: Term) -> Term fails { GivenUp } {
-    let whole: Option<Number> = if k.small(e) is .Some(n) && n.abs() < 1024 && k.number_of(x) is .Some(.DoubleComplex { re, im }) { let z: Number = .DoubleComplex { re, im }; .Some(z.pow(n.to_i32())) } else { .None }
-    if move whole is .Some(n) { return k.number(move n) }
+    if (k.is_long(x) || k.is_long(e)) && !(k.is_decimal(x) && !k.is_long(x)) && !(k.is_decimal(e) && !k.is_long(e)) {
+        if k.small(e) is .Some(n) && n.abs() < 1 << 30 && k.number_of(x) is .Some(a) && !(n < 0 && a.is_zero()) {
+            let y = a.pow(n.to_i32())
+            // What can be 0 has no power below 0 that anybody knows.
+            return if n < 0 && y.is_zero() { Term.of(COMPLEX_INFINITY) } else { k.number(move y) }
+        }
+        return k.by_right_digits(k.make(POWER, [x, e]))? ?? t
+    }
     let (.Some(a), .Some(b)) = (k.near(x)?, k.near(e)?) else { return t }
-    let twice = 2.0 * b.re
+    let (twice, whole) = (2.0 * b.re, b.re == b.re.trunc())
     if a.real && b.real && twice == twice.trunc() && twice.abs() < 1024.0 && twice.to_i64() % 2 != 0 {
         // By the root, which for a number below 0 has no real part.
         let y = a.re.abs().sqrt().pow(twice)
         return if !y.is_finite() { t } else if a.re > 0.0 { k.double(y) } else { k.number(.DoubleComplex { re: 0.0, im: if (twice.to_i64() - 1) % 4 == 0 { y } else { -y } }) }
     }
+    // What has two parts needs more digits than a double has, for one of them can be much smaller than the other.
+    if !(a.real && b.real && (a.re > 0.0 || whole)) { return k.power_by_digits(x, e) ?? t }
     // An exponent such as 2.0 counts as a whole number.
-    let exponent = if b.real && b.re == b.re.trunc() && b.re.abs() < 1.0e15 { k.whole(b.re.to_i64()) } else { e }
-    let .Some(y) = k.near_power(a, b, exponent) else { return t }
-    if !y.re.is_finite() || !y.im.is_finite() { return t }
-    k.number(if y.real { Number.Double { x: y.re } } else { Number.DoubleComplex { re: y.re, im: y.im } })
+    let .Some(y) = k.near_power(a, b, if whole && b.re.abs() < 1.0e15 { k.whole(b.re.to_i64()) } else { e }) else { return t }
+    if y.re.is_finite() { k.double(y.re) } else { t }
 }
 
 /// `(x^a)^b` as `x^(a*b)`
@@ -102,10 +111,13 @@ fn Kernel.power_of_power(mut k: Kernel, x: Term, b: Term) -> Term fails { GivenU
 /// `x^n` for a whole `n`, which goes to every factor of a product and into the exponent of a power.
 fn Kernel.whole_power(mut k: Kernel, t: Term, x: Term, n: Whole) -> Term fails { GivenUp } {
     let e = k.arg(t, 1)
+    // `1/Sin(x)` is `Csc(x)`.
+    if n.sign() < 0 && k.len(x) == 1 && reciprocal_of(k.what(x)) is .Some(f) { return k.make(POWER, [k.make(f, k.args(x)), k.number(.Whole { n: n.neg() })]) }
     match k.what(x) {
         TIMES => { let parts = [k.make(POWER, [a, e]) for a in k.args(x)]; k.make(TIMES, parts) }
         POWER if k.len(x) == 2 => k.power_of_power(x, e)?
         PLUS if n.is_even() && k.can_flip(x) => k.make(POWER, [k.negate_sum(x), e])
+        SURD if k.len(x) == 2 => k.power_of_surd(t, x, n)
         _ => t
     }
 }
@@ -119,9 +131,9 @@ fn Kernel.can_flip(k: Kernel, sum: Term) -> bool {
 fn Kernel.has_minus(k: Kernel, t: Term) -> bool { if k.what(t) == PLUS { k.can_flip(t) } else { k.is_negative(t) } }
 fn Kernel.negated(mut k: Kernel, t: Term) -> Term fails { GivenUp } { k.evaluate(k.make(TIMES, [MINUS_ONE, t]))? }
 
-/// Whether `(x^a)^b` is `x^(a*b)` for a `b` that is no whole number. That is so if the angle of `x^a` is `a` times that of `x`: for `a` above -1 and up to 1, and for `x` above 0 and a real `a`.
+/// Whether `(x^a)^b` is `x^(a*b)` for a `b` that is no whole number. That is so if the angle of `x^a` is `a` times that of `x`: for `a` above -1 and up to 1, and for a real `a` if `x` is above 0 or something like `Abs(y)`.
 fn Kernel.can_join_exponents(mut k: Kernel, x: Term, a: Term, b: Term) -> bool fails { GivenUp } {
-    if k.rational(a) is .Some(f) && k.rational(b) is .Some(_) && f > Fraction.small(-1) && f <= Fraction.small(1) { return true }
+    if k.rational(a) is .Some(f) && k.rational(b) is .Some(_) && (f > Fraction.small(-1) && f <= Fraction.small(1) || k.least_sign(x)? is .Some(_)) { return true }
     k.sign(x)? == .Some(1) && !k.is_decimal(x) && k.near(a)? is .Some(y) && y.real
 }
 /// `(2*x)^e` as `2^e*x^e`: what is above 0 can be taken out of any power, and of a number below 0 its size.
@@ -175,8 +187,12 @@ fn Kernel.power_with_infinity(mut k: Kernel, t: Term, x: Term, e: Term) -> Term 
     k.make(DIRECTED_INFINITY, [k.make(POWER, [k.arg(x, 0), e])])
 }
 
-/// `E^e`, where a logarithm or a multiple of `I*Pi` stands in the exponent.
+/// `E^e`, where a logarithm or a multiple of `I*Pi` stands in the exponent. `2*(y+Log(x))` is taken for `2*y+2*Log(x)`.
 fn Kernel.exponential(mut k: Kernel, e: Term) -> Option<Term> {
+    if k.what(e) == TIMES && k.len(e) == 2 && k.rational(k.arg(e, 0)) is .Some(_) && k.what(k.arg(e, 1)) == PLUS && k.has_part(e, Term.of(LOG)) {
+        let terms = [k.make(TIMES, [k.arg(e, 0), a]) for a in k.args(k.arg(e, 1))]
+        return k.exponential(k.make(PLUS, terms))
+    }
     let (factors, left): (Vec<Term>, Vec<Term>) = ([], [])
     for a in k.args_of(e, PLUS) {
         if k.logarithm_in(a, k.what(e) == PLUS) is .Some((x, times)) { factors.push(k.make(POWER, [x, times])) }

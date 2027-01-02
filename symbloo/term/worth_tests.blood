@@ -36,6 +36,8 @@ fn worth_of_number(n: Number) -> u64 {
         .Complex { re, im } => (worth_of_fraction(re) + OF_MINUS_ONE * worth_of_fraction(im)) % FIELD
         .Double { x } => worth_of_double(x)
         .DoubleComplex { re, im } => (worth_of_double(re) + OF_MINUS_ONE * worth_of_double(im)) % FIELD
+        .Long { x } => worth_of_fraction(x.x.to_fraction())
+        .LongComplex { re, im } => (worth_of_fraction(re.x.to_fraction()) + OF_MINUS_ONE * worth_of_fraction(im.x.to_fraction())) % FIELD
     }
 }
 fn worth_of_fraction(x: Fraction) -> u64 { worth_of_whole(x.numerator()) * field_power(worth_of_whole(x.denominator()), FIELD - 1) % FIELD }

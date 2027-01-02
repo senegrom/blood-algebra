@@ -17,6 +17,9 @@ pub enum Number {
     /// With the sixteen digits of a double.
     Double { x: f64 }
     DoubleComplex { re: f64, im: f64 }
+    /// With as many digits as wanted, and how many of them are right. In a complex one a part can be exactly 0.
+    Long { x: Sure }
+    LongComplex { re: Sure, im: Sure }
 }
 
 @derive(Copy) enum Node {
@@ -155,6 +158,12 @@ pub fn Kernel.number(mut k: Kernel, move given: Number) -> Term {
     let y = match move given {
         .Fraction { x } => if x.is_whole() { Number.Whole { n: x.numerator().to_owned() } } else { Number.Fraction { x } }
         .Complex { re, im } => if !im.is_zero() { Number.Complex { re, im } } else if re.is_whole() { Number.Whole { n: re.numerator().to_owned() } } else { Number.Fraction { x: re } }
+        .Long { x } => if x.is_exactly_0() { Number.Whole { n: Whole.of(0) } } else { Number.Long { x } }
+        .LongComplex { re, im } if re.x.is_zero() && im.x.is_zero() && !re.is_exactly_0() => Number.Long { x: Sure { x: Real.small(0), p: std.f64.min(re.p, im.p) } }
+        // An imaginary part of which no digit is right is none, if the real part is off by as much.
+        .LongComplex { re, im } => if !im.x.is_zero() || im.p < re.accuracy() { Number.LongComplex { re, im } } else if re.is_exactly_0() { Number.Whole { n: Whole.of(0) } } else { Number.Long { x: re } }
+        // A part that is 0 has no sign here: `-1.5*I` is the same however it came about.
+        .DoubleComplex { re, im } => Number.DoubleComplex { re: re + 0.0, im: im + 0.0 }
         other => other
     }
     let hash = match y {
@@ -163,6 +172,8 @@ pub fn Kernel.number(mut k: Kernel, move given: Number) -> Term {
         .Complex { re, im } => stir(stir(5, std.Hash.hash(re)), std.Hash.hash(im))
         .Double { x } => stir(6, x.to_bits())
         .DoubleComplex { re, im } => stir(stir(7, re.to_bits()), im.to_bits())
+        .Long { x } => stir(stir(9, std.Hash.hash(x.x)), x.p.to_bits())
+        .LongComplex { re, im } => stir(stir(stir(10, std.Hash.hash(re.x)), std.Hash.hash(im.x)), re.p.to_bits() ^ im.p.to_bits())
     }
     let from = hash
     while true {
@@ -185,6 +196,8 @@ priv fn same(a: Number, b: Number) -> bool {
         (.Complex { re, im }, .Complex { re: r, im: i }) => re == r && im == i
         (.Double { x }, .Double { x: y }) => x.to_bits() == y.to_bits()
         (.DoubleComplex { re, im }, .DoubleComplex { re: r, im: i }) => re.to_bits() == r.to_bits() && im.to_bits() == i.to_bits()
+        (.Long { x }, .Long { x: y }) => x.x == y.x && x.p == y.p
+        (.LongComplex { re, im }, .LongComplex { re: r, im: i }) => re.x == r.x && re.p == r.p && im.x == i.x && im.p == i.p
         _ => false
     }
 }
@@ -248,7 +261,7 @@ pub fn Kernel.head(k: Kernel, t: Term) -> Term {
         .Apply { head, .. } => head
         .Name { .. } => Term.of(SYMBOL)
         .Text { .. } => Term.of(STRING)
-        .Number { at } => Term.of(match k.numbers[at.to_u64()] { .Whole { .. } => INTEGER, .Fraction { .. } => RATIONAL, .Double { .. } => REAL, _ => COMPLEX })
+        .Number { at } => Term.of(match k.numbers[at.to_u64()] { .Whole { .. } => INTEGER, .Fraction { .. } => RATIONAL, .Double { .. } | .Long { .. } => REAL, _ => COMPLEX })
     }
 }
 /// The number of the name before the arguments, to be used with `match`: `match k.what(t) { PLUS => .. }`. `NOBODY` if there are no arguments or if it is no name.

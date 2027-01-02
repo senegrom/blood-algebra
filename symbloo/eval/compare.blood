@@ -26,7 +26,16 @@ fn Kernel.is_finite_or_infinite(k: Kernel, t: Term) -> bool { k.what(t) == DIREC
 fn Kernel.difference(mut k: Kernel, a: Term, b: Term) -> Term fails { GivenUp } { k.evaluate(k.make(PLUS, [a, k.make(TIMES, [MINUS_ONE, b])]))? }
 
 /// Whether two numbers are the same, or for decimals all but the last two of their digits. Nothing is close to 0, however small it is.
-fn Number.is_close(a: Number, b: Number) -> bool { if a.is_exact() && b.is_exact() { same(a, b) } else { a.is_zero() == b.is_zero() && a.is_within(b, 1.5e-14) } }
+/// Decimals that know their right digits are the same if no right digit tells them apart.
+fn Number.is_close(a: Number, b: Number) -> bool { if a.is_long() || b.is_long() { a.long_beside(b).add(b.long_beside(a).neg()).is_zero() } else if a.is_exact() && b.is_exact() { same(a, b) } else { a.is_zero() == b.is_zero() && a.is_within(b, 1.5e-14) } }
+/// A double with the digits that it has.
+fn Number.long_beside(a: Number, b: Number) -> Number {
+    match a {
+        .Double { x } => .Long { x: Side.Rounded { x }.sure(.Rounded { x }) }
+        .DoubleComplex { re, im } => .LongComplex { re: Side.Rounded { x: re }.sure(.Rounded { x: re }), im: Side.Rounded { x: im }.sure(.Rounded { x: im }) }
+        _ => a.clone()
+    }
+}
 /// Whether they differ by no more than this part of the larger one.
 fn Number.is_within(a: Number, b: Number, part: f64) -> bool {
     let ((x, u), (y, v)) = (a.to_f64s(), b.to_f64s())
@@ -38,7 +47,7 @@ fn larger(x: f64, y: f64) -> f64 { std.f64.max(x.abs(), y.abs()) }
 /// For `===`: whether they are the same expression, where the last binary digit of a double does not count.
 fn Kernel.is_same(k: Kernel, a: Term, b: Term) -> bool {
     if a == b { return true }
-    if k.number_of(a) is .Some(x) && k.number_of(b) is .Some(y) { return !x.is_exact() && k.head(a) == k.head(b) && x.is_within(y, 2.220446049250314e-16) }
+    if k.number_of(a) is .Some(x) && k.number_of(b) is .Some(y) { return if x.is_long() && y.is_long() { x.is_close(y) } else { !x.is_exact() && k.head(a) == k.head(b) && x.is_within(y, 2.220446049250314e-16) } }
     k.is_applied(a) && k.is_applied(b) && k.len(a) == k.len(b) && k.is_same(k.head(a), k.head(b)) && [i for i in 0..k.len(a)].all({ i => k.is_same(k.arg(a, i), k.arg(b, i)) })
 }
 /// Whether no two are the same.
@@ -58,14 +67,18 @@ pub fn Kernel.order_of(mut k: Kernel, a: Term, b: Term) -> Option<Ordering> fail
     if !k.notes[a.at.to_u64()].numeric || !k.notes[b.at.to_u64()].numeric { return .None }
     let rest = k.difference(a, b)?
     // That the difference is real says nothing about the two.
-    let (.Some(x), .Some(y)) = (k.near(a)?, k.near(b)?) else { return .None }
-    if !x.real || !y.real { return .None }
+    if !k.is_real_constant(a)? || !k.is_real_constant(b)? { return .None }
     if k.sign(rest)? is .Some(s) { .Some(s.cmp(0)) } else { .None }
+}
+/// Whether it has no letters and is real for certain, also if it is too large for a double.
+fn Kernel.is_real_constant(mut k: Kernel, t: Term) -> bool fails { GivenUp } {
+    if k.near(t)? is .Some(x) { return x.real }
+    k.notes[t.at.to_u64()].numeric && k.value_with(t, 1)? is .Some(z) && z.is_real()
 }
 /// -1 for minus infinity, 1 for infinity, 0 for a real value.
 fn Kernel.side(mut k: Kernel, t: Term) -> Option<i64> fails { GivenUp } {
     if k.what(t) == DIRECTED_INFINITY { return if k.len(t) == 1 { k.sign(k.arg(t, 0))? } else { .None } }
-    if k.near(t)? is .Some(x) && x.real { .Some(0) } else { .None }
+    if k.is_real_constant(t)? { .Some(0) } else { .None }
 }
 
 /// Whether `a` stands in this relation to `b`.

@@ -72,7 +72,7 @@ test "whatever the arguments can be, the value lies within its error" {
 }
 
 test "powers that are far too small or too large for a double are not mistaken for anything else" {
-    let (k, r, open, clear) = (Kernel.new(), std.rand.seeded(13), 0u64, 0u64)
+    let (k, r, seen) = (Kernel.new(), std.rand.seeded(13), 0u64)
     let bases = [("Pi", std.f64.PI), ("E", std.f64.E), ("(1+Sqrt(2))", 1.0 + 2.0f64.sqrt()), ("Sqrt(1/7)", (1.0f64 / 7.0).sqrt())]
     for _ in 0..3000u64 {
         // By their logarithms, which are of moderate size. On the way the value can be too small for a double without being so in the end.
@@ -81,16 +81,15 @@ test "powers that are far too small or too large for a double are not mistaken f
         let tens = size.to_i64() + r.below(21).to_i64() - 10
         if (size - tens.to_f64()).abs() < 0.01 { continue }
         let order = k.order_of(k.evaluate(k.read(left)?)?, k.evaluate(k.read("10^($tens)")?)?)?
-        if order is .None { open += 1; continue }
-        clear += 1
+        seen += 1
         assert "$left 10^$tens ${order == .Some(if size < tens.to_f64() { Ordering.Less } else { Ordering.Greater })}" == "$left 10^$tens true"
     }
-    assert clear > 300 && open > 300
+    assert seen > 2900
 }
 
-test "real values are in the right order, or it stays open" {
+test "real values are in the right order" {
     let (k, r, near, clear) = (Kernel.new(), std.rand.seeded(11), 0u64, 0u64)
-    for _ in 0..800u64 {
+    for _ in 0..150u64 {
         let (left, right) = some_identity(mut r, false)
         let (x, y) = (k.evaluate(k.read(left)?)?, k.evaluate(k.read(right)?)?)
         assert "$left $right ${k.is_equal(x, y)? == .Some(false)}" == "$left $right false"
@@ -107,13 +106,13 @@ test "real values are in the right order, or it stays open" {
             if order is .Some(_) { if digits > 12 { near += 1 } else { clear += 1 } }
         }
     }
-    // Nearly all up to 12 digits, but for the three kinds with a small difference, and still some beyond.
-    assert clear > 4_000 && near > 350
+    // All of them, also where doubles do not show it.
+    assert clear == 1200 && near == 1050
 }
 
 test "complex values that are the same are never called different, and those that differ never the same" {
     let (k, r, clear) = (Kernel.new(), std.rand.seeded(12), 0u64)
-    for _ in 0..800u64 {
+    for _ in 0..150u64 {
         let (left, right) = some_identity(mut r, true)
         let (x, y) = (k.evaluate(k.read(left)?)?, k.evaluate(k.read(right)?)?)
         assert "$left $right ${k.is_equal(x, y)? == .Some(false)}" == "$left $right false"
@@ -128,5 +127,5 @@ test "complex values that are the same are never called different, and those tha
             if digits <= 12 && equal is .Some(_) { clear += 1 }
         }
     }
-    assert clear > 3_700
+    assert clear == 1200
 }

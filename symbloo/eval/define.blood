@@ -85,7 +85,10 @@ fn Kernel.change_value(mut k: Kernel, t: Term, by: Term) -> Option<Term> fails {
     let x = k.arg(t, 0)
     if k.definition(k.left_side(if k.what(x) == PART && k.len(x) > 0 { k.arg(x, 0) } else { x })?)? is .None { k.say("${k.text_of(k.head(t))}: ${k.shown(x)} has no value that could be changed."); return .None }
     let old = k.evaluate(x)?
+    if (k.what(t) == APPEND_TO || k.what(t) == PREPEND_TO) && !k.is_applied(old) { return .None }
     let new = k.evaluate(match k.what(t) {
+        APPEND_TO => k.make(APPEND, [old, by])
+        PREPEND_TO => k.make(PREPEND, [old, by])
         ADD_TO | INCREMENT | PRE_INCREMENT => k.make(PLUS, [old, by])
         TIMES_BY => k.make(TIMES, [old, by])
         DIVIDE_BY => k.make(DIVIDE, [old, by])

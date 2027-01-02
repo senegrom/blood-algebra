@@ -28,6 +28,7 @@ fn Kernel.written(k: Kernel, t: Term) -> Written {
         PART if many > 1 => { let s = ""; k.put(k.arg(t, 0), BIND_CALL, mut s); .Some(whole_text("$s[[${k.several(t, 1)}]]")) }
         SLOT | SLOT_SEQUENCE if many == 1 => k.slot(t)
         BLANK | BLANK_SEQUENCE | BLANK_NULL_SEQUENCE | PATTERN | OPTIONAL => k.pattern(t)
+        SERIES_DATA if many == 6 => k.series_text(t)
         _ => if k.operator_for(t) is .Some(o) { .Some(k.with_operator(t, o)) } else { .None }
     }
     if move special is .Some(w) { w } else { k.call_text(t) }
@@ -175,7 +176,7 @@ fn Kernel.power(k: Kernel, t: Term, flipped: bool) -> Written {
 }
 /// Below 0, or for a complex number to the left of `I`, or right below 0.
 fn Number.is_negative(a: Number) -> bool {
-    match a { .Whole { n } => n.sign() < 0, .Fraction { x } => x.sign() < 0, .Double { x } => x < 0.0, .Complex { re, im } => re.sign() < 0 || re.is_zero() && im.sign() < 0, .DoubleComplex { re, im } => re < 0.0 || re == 0.0 && im < 0.0 }
+    match a { .Whole { n } => n.sign() < 0, .Fraction { x } => x.sign() < 0, .Double { x } => x < 0.0, .Complex { re, im } => re.sign() < 0 || re.is_zero() && im.sign() < 0, .DoubleComplex { re, im } => re < 0.0 || re == 0.0 && im < 0.0, .Long { x } => x.x.sign() < 0, .LongComplex { re, im } => re.x.sign() < 0 || re.is_exactly_0() && im.x.sign() < 0 }
 }
 /// Whether `-t` is simpler: for a number below 0, and a product that begins with one.
 fn Kernel.is_negative(k: Kernel, t: Term) -> bool {
@@ -187,29 +188,31 @@ fn Kernel.negative(k: Kernel, t: Term) -> Written {
     if k.what(t) == PLUS && k.len(t) > 1 { k.sum(t, true) } else { k.product(t, true) }
 }
 
-/// A product or a single factor, or the negative one if `flipped`, with its powers below 0 under a line: `a/b`, `2/3*b/a`, `(a*b)/c`.
-fn Kernel.product(k: Kernel, t: Term, flipped: bool) -> Written {
+/// A product or a single factor, or the negative one if `flipped`, with its powers below 0 under a line: `a/b`, `2/3*b/a`, `(a*b)/c`. In a series there is one more factor at the end, the `last` one, or under the line the one `last_below`.
+fn Kernel.product(k: Kernel, t: Term, flipped: bool, last: Option<Written> = .None, last_below: Option<Written> = .None) -> Written {
     let parts: Vec<Term> = if k.what(t) == TIMES && k.len(t) > 1 { k.args(t) } else { [t] }
     let first: Option<Number> = if k.number_of(parts[0]) is .Some(n) { .Some(if flipped { n.neg() } else { n.to_owned() }) } else if flipped { .Some(.Whole { n: Whole.of(-1) }) } else { .None }
     let rest = parts[if k.is_number(parts[0]) { 1 } else { 0 }..]
     if flipped && first is .Some(.Whole { n }) && n.is_one() && !rest.is_empty() { first = .None }
-    let above = [x for x in rest if !k.is_below(x)]
+    let above = [k.factor_of(x) for x in rest if !k.is_below(x)]
     let below = [k.below(x) for x in rest if k.is_below(x)]
+    if last is .Some(w) { above.push(WrittenFactor { w: w.clone(), is_compound: w.bind == BIND_CALL && w.text.starts_with("(") }) }
+    if last_below is .Some(w) { below.push(w.text.clone()) }
     let s = ""
     if first is .Some(.Fraction { x }) {
         let one = x.numerator().abs().is_one()
         // `a/2` for `1/2*a`, but `1/2*a*b`.
-        if one && (!below.is_empty() || above.len() == 1 && (x.sign() < 0 || k.what(above[0]) != PLUS && k.what(above[0]) != TIMES)) {
+        if one && (!below.is_empty() || above.len() == 1 && (x.sign() < 0 || !above[0].is_compound)) {
             below.insert(0, "${x.denominator()}") ?? ()
             first = if x.sign() < 0 { .Some(.Whole { n: Whole.of(-1) }) } else { .None }
         } else if !below.is_empty() { s = "$x*"; first = .None }
     }
-    if below.is_empty() { return if first is .None && above.len() == 1 { k.written(above[0]) } else { k.factors(first, above) } }
+    if below.is_empty() { return if first is .None && above.len() == 1 { above[0].w.clone() } else { factors_text(first, above) } }
     // A real number needs no brackets before the line, though it is below 0.
-    if above.is_empty() { if first is .Some(n) { number_text(n).put(if n is .Complex { .. } | .DoubleComplex { .. } { BIND_DIVIDE } else { 0 }, mut s) } else { s.push("1") } }
-    else if above.len() > 1 || first is .Some(n) && !(n is .Whole { n: m } && m.neg().is_one()) { k.factors(first, above).put(BIND_DIVIDE, mut s) }
-    else if first is .None { k.put(above[0], if k.number_of(above[0]) is .Some(.Whole { .. }) { 0 } else { BIND_DIVIDE }, mut s) }
-    else { let part = ""; k.put(above[0], BIND_TIMES, mut part); s.push("-"); push_operand(mut s, part) }
+    if above.is_empty() { if first is .Some(n) { number_text(n).put(if !n.is_real() { BIND_DIVIDE } else { 0 }, mut s) } else { s.push("1") } }
+    else if above.len() > 1 || first is .Some(n) && !(n is .Whole { n: m } && m.neg().is_one()) { factors_text(first, above).put(BIND_DIVIDE, mut s) }
+    else if first is .None { above[0].w.put(if above[0].number is .Some(.Whole { .. }) { 0 } else { BIND_DIVIDE }, mut s) }
+    else { let part = ""; above[0].w.put(BIND_TIMES, mut part); s.push("-"); push_operand(mut s, part) }
     s.push(if below.len() == 1 { "/${below[0]}" } else { "/(${std.text.join(below, "*")})" })
     Written { text: move s, bind: BIND_TIMES }
 }
@@ -226,14 +229,17 @@ fn Kernel.below(k: Kernel, t: Term) -> str {
     k.put(k.arg(t, 0), BIND_DIVIDE + 1, mut s)
     s
 }
+/// What is written for a factor, whether that is a sum or a product, and the number that it is.
+struct WrittenFactor { w: Written, is_compound: bool = false, number: Option<Number> = .None }
+fn Kernel.factor_of(k: Kernel, t: Term) -> WrittenFactor { WrittenFactor { w: k.written(t), is_compound: k.what(t) == PLUS || k.what(t) == TIMES, number: if k.number_of(t) is .Some(n) { .Some(n.to_owned()) } else { .None } } }
 /// A product without a line: `2*a*b`, and `-a` for `-1*a`.
-fn Kernel.factors(k: Kernel, first: Option<Number>, rest: [Term]) -> Written {
+fn factors_text(first: Option<Number>, rest: [WrittenFactor]) -> Written {
     let s = ""
-    let bare = rest.is_empty() || !k.is_number(rest[0])
+    let bare = rest.is_empty() || rest[0].number is .None
     if first is .Some(n) {
-        if bare && n is .Whole { n: m } && m.neg().is_one() { s.push("-") } else { number_text(n).put(if bare && !(n is .Complex { .. } | .DoubleComplex { .. }) { 0 } else { BIND_TIMES }, mut s); if !rest.is_empty() { s.push("*") } }
+        if bare && n is .Whole { n: m } && m.neg().is_one() { s.push("-") } else { number_text(n).put(if bare && n.is_real() { 0 } else { BIND_TIMES }, mut s); if !rest.is_empty() { s.push("*") } }
     }
-    for i in 0..rest.len() { if i > 0 { s.push("*") }; let part = ""; k.put(rest[i], BIND_TIMES, mut part); push_operand(mut s, part) }
+    for i in 0..rest.len() { if i > 0 { s.push("*") }; let part = ""; rest[i].w.put(BIND_TIMES, mut part); push_operand(mut s, part) }
     Written { text: move s, bind: BIND_TIMES }
 }
 
@@ -246,6 +252,8 @@ fn number_text(a: Number) -> Written {
         .Complex { re, im } => complex_text(if re.is_zero() { "" } else { "$re" }, im.sign() < 0, if im.abs().is_one() { "" } else { "${im.abs()}" })
         .DoubleComplex { re, im } if im == 0.0 => number_text(.Double { x: re })
         .DoubleComplex { re, im } => complex_text(if re == 0.0 { "" } else { double_text(re) }, im < 0.0, double_text(im.abs()))
+        .Long { x } => { let text = x.to_text(); Written { bind: if x.x.sign() < 0 { BIND_PLUS } else if text.contains("*") { BIND_TIMES } else { BIND_CALL }, text: move text } }
+        .LongComplex { re, im } => complex_text(if re.is_exactly_0() { "" } else { re.to_text() }, im.x.sign() < 0, Sure { x: im.x.abs(), p: im.p }.to_text())
     }
 }
 /// `1/2-I*3`: the real part if there is one, whether the imaginary part is below 0, and its size if it is not 1.
@@ -302,6 +310,8 @@ fn Kernel.put_full(k: Kernel, t: Term, mut s: str) {
             .Double { x } => s.push(full_double(x))
             .Complex { re, im } => s.push("Complex(${full_fraction(re)},${full_fraction(im)})")
             .DoubleComplex { re, im } => s.push("Complex(${full_double(re)},${full_double(im)})")
+            .Long { x } => s.push(x.to_input())
+            .LongComplex { re, im } => s.push("Complex(${re.to_input()},${im.to_input()})")
         }
     } else if k.is_text(t) { s.push(quoted(k.text_of(t))); }
     else if !k.is_applied(t) { s.push(k.text_of(t)) }

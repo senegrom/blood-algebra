@@ -6,14 +6,14 @@ namespace symbloo
 @derive(Eq, Show) pub struct Unreadable { pub at: u64, pub why: str }
 
 /// `at` is where the next thing begins, behind blanks and comments. What is `held`, as in `Hold(6/8)`, stays as it was typed. While `p` in `x:p:v` is read, which is `named`, the next colon begins the `v`.
-@derive(Copy) struct Reader { text: view str, at: u64 = 0, depth: u64 = 0, held: bool = false, named: bool = false }
+@derive(Copy) struct Reader { text: view str, at: u64 = 0, depth: u64 = 0, held: bool = false, named: bool = false, exact: bool = false }
 /// More would only be a mistake, and every level takes some of the stack.
 const DEEPEST: u64 = 500
 
-/// An empty text is `Null`. Of what Symja reads, these are errors here: `<|a->b|>`, a name with a context as in ``Global`x``, `%`, `?x`, `a~f~b`, `@@@`, `/*`, `|->`, `<->`, `~~`, `/:`, `//=`, `<<`, `>>`, `\[Alpha]`, the signs that are
-/// on no keyboard, and a decimal with a precision, as in ``1.5`20``.
-pub fn Kernel.read(mut k: Kernel, text: str) -> Term fails { Unreadable } {
-    let r = Reader { text }
+/// An empty text is `Null`. Of what Symja reads, these are errors here: `<|a->b|>`, a name with a context as in ``Global`x``, `%`, `?x`, `a~f~b`, `@@@`, `/*`, `|->`, `<->`, `~~`, `/:`, `//=`, `<<`, `>>`, `\[Alpha]`, and the
+/// signs that are on no keyboard. A decimal can say how many of its digits are right, as in ``1.5`20``. If it is to be `exact`, a decimal is the fraction that it shows: `1/10` for `0.1`.
+pub fn Kernel.read(mut k: Kernel, text: str, exact: bool = false) -> Term fails { Unreadable } {
+    let r = Reader { text, exact }
     r.skip(0)?
     if r.at == text.len() { return Term.of(NULL) }
     let t = r.expression(mut k, 0)?
@@ -153,6 +153,8 @@ pub fn Number.neg(a: Number) -> Number {
         // 0.0 has no sign.
         .Double { x } => .Double { x: 0.0 - x }
         .DoubleComplex { re, im } => .DoubleComplex { re: 0.0 - re, im: 0.0 - im }
+        .Long { x } => .Long { x: x.neg() }
+        .LongComplex { re, im } => .LongComplex { re: re.neg(), im: im.neg() }
     }
 }
 /// `a/b`: `1/3` is a number if it is not held, `a/3` is `1/3*a`, `1/x^2` is `x^(-2)`.
@@ -246,7 +248,7 @@ fn complex_of(x: Number, y: Number) -> Option<Number> {
         _ => .None
     }
 }
-fn Side.to_f64(s: Side) -> f64 { match s { .Exact { x } => x.to_f64(), .Rounded { x } => x } }
+fn Side.to_f64(s: Side) -> f64 { match s { .Exact { x } => x.to_f64(), .Rounded { x } => x, .Long { x } => x.x.to_f64() } }
 
 /// The letters, digits and `$` from here on.
 fn Reader.word(mut r: Reader) -> str {
@@ -316,13 +318,30 @@ fn Reader.number(mut r: Reader, mut k: Kernel) -> Term fails { Unreadable } {
     let from = r.at
     r.digits()
     if r.sees("^^") { return r.in_another_base(mut k, from)? }
-    let point = r.byte() == '.' && r.byte(1) != '.'
+    // `1..` is a pattern, and `1..2` is `1.*.2`.
+    let point = r.byte() == '.' && (r.byte(1) != '.' || std.text.is_ascii_digit(r.byte(2)))
     if point { r.at += 1; r.digits() }
     let (digits, rounded) = (r.text[from..r.at].clone(), point)
     // Symja writes a double with a mark behind it.
-    if r.byte() == '`' { r.at += 1; rounded = true; if std.text.is_ascii_digit(r.byte()) || r.byte() == '`' { fail r.wrong("a number with a precision of its own is not known yet") } }
+    // Behind it can stand how many digits are right, or behind two marks how many places behind the point.
+    let (right, places) = (-1.0f64, false)
+    if r.byte() == '`' {
+        r.at += 1
+        rounded = true
+        if r.byte() == '`' { places = true; r.at += 1 }
+        if r.decimal_here(places) is .Some(p) { right = p } else if places { fail r.wrong("a number belongs behind the two marks") }
+    }
     if r.sees("*^") && r.exponent(2, false) is .Some(e) { digits.push("e$e") } else if (r.byte() == 'e' || r.byte() == 'E') && r.exponent(1, !point) is .Some(e) { digits.push("e$e"); rounded = true }
-    if rounded {
+    // Somebody who types more digits than a double has wants them all.
+    let many = digits_typed(digits)
+    if rounded && !r.exact && right < 0.0 && many > 17.0 && !places { right = many }
+    if rounded && !r.exact && (right >= 0.0 || places) {
+        let x = Real.parse(digits, 64 + ((many + std.f64.max(right, 0.0)) * 3.33).to_i64()) catch { std.Malformed { .. } => { r.at = from; fail r.wrong("this number has too many digits") } }
+        r.skip(0)?
+        // ``0`5`` is exactly 0, and ``0``5`` is not.
+        return if places { k.number(.Long { x: Sure.with_accuracy(x, right) }) } else if x.is_zero() { ZERO } else { k.number(.Long { x: Sure.of(x, right) }) }
+    }
+    if rounded && !r.exact {
         let x = std.num.parse_f64(digits) ?? std.f64.INFINITY
         if !std.f64.is_finite(x) { r.at = from; fail r.wrong("a decimal this large is not known yet") }
         r.skip(0)?
@@ -331,6 +350,21 @@ fn Reader.number(mut r: Reader, mut k: Kernel) -> Term fails { Unreadable } {
     let x = Fraction.parse(digits) catch { _ => { r.at = from; fail r.wrong("this number has too many digits") } }
     r.skip(0)?
     k.fraction(move x)
+}
+/// `20` or `19.7` behind a mark, or if it is `signed` also `-1.5`, and goes behind it. Behind a single mark a minus takes something away.
+fn Reader.decimal_here(mut r: Reader, signed: bool) -> Option<f64> {
+    let from = r.at
+    if signed && r.byte() == '-' { r.at += 1 }
+    r.digits()
+    if r.byte() == '.' && std.text.is_ascii_digit(r.byte(1)) { r.at += 1; r.digits() }
+    let x = std.num.parse_f64(r.text[from..r.at]) ?? { r.at = from; return .None }
+    .Some(x)
+}
+/// How many digits somebody has typed, those before the first one that is not 0 apart.
+fn digits_typed(text: str) -> f64 {
+    let (n, begun) = (0.0f64, false)
+    for i in 0..text.len() { let c = text.byte(i); if c == 'e' { break }; if c == '.' { continue }; begun = begun || c != '0'; if begun { n += 1.0 } }
+    n
 }
 /// The exponent behind the mark of `n` bytes, if there is one, and goes there. After a whole number `e` can also begin a name: `1e-3a` is `0.001*a`, but `1e3a` is `1*e3a`.
 fn Reader.exponent(mut r: Reader, n: u64, whole: bool) -> Option<str> {

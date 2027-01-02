@@ -131,7 +131,7 @@ f(1,b)/.f(r_,u_*r_)->{r,u}	b is no product	f(1,b)
 {Equal({3}, 4, 4), Equal(y, 5, 5), Unequal(y, 5, 5), Equal({2, 3}, {2, 3}, 7)}	all that is known about a chain is used	{{3}==4,y==5,False,{2,3}==7}
 And(True,p,q)	so in the tests of the newer Symja	p&&q
 And(True,True,p,q,r)	so in the tests of the newer Symja	p&&q&&r
-{I*Pi==I*Pi+10^-20,Pi+I==Pi+I+10^-20*I,I*Pi==I*(Pi+10^-20)}	exact values are compared exactly	{False,False,I*Pi==I*(1/100000000000000000000+Pi)}
+{I*Pi==I*Pi+10^-20,Pi+I==Pi+I+10^-20*I,I*Pi==I*(Pi+10^-20)}	exact values are compared exactly	{False,False,False}
 {I*Pi!=I*Pi+10^-20,E^(I*Pi/5)+10^-30==E^(I*Pi/5)}	so in the tests of the newer Symja	{True,False}
 {(1+I*Sqrt(2))^2==-1+2*I*Sqrt(2),E^(I*Pi/4)==(1+I)/Sqrt(2),(-1)^(1/3)==1/2+I*Sqrt(3)/2}	equal, but that takes multiplying out	{(1+I*Sqrt(2))^2==-1+I*2*Sqrt(2),True,(-1)^(1/3)==1/2+I*1/2*Sqrt(3)}
 (E + Pi)^2 - E^2 - Pi^2 - 2*E*Pi!=0	equal, but that takes multiplying out	-E^2-2*E*Pi-Pi^2+(E+Pi)^2!=0
@@ -264,9 +264,9 @@ Sqrt(2)+Sqrt(3)==Sqrt(5+2*Sqrt(6))	too close for doubles, so it stays open	Sqrt(
 "a"==x	written differently	"a"==x
 x!=1!=x	all that is known about a chain is used	False
 "a"<"b"	written differently	"a"<"b"
-Sqrt(10^40+1)>10^20	too close for doubles, so it stays open	Sqrt(10000000000000000000000000000000000000001)>100000000000000000000
-10^20<Sqrt(10^40+1)	too close for doubles, so it stays open	100000000000000000000<Sqrt(10000000000000000000000000000000000000001)
-Sqrt(10^40+1)==10^20	too close for doubles, so it stays open	Sqrt(10000000000000000000000000000000000000001)==100000000000000000000
+Sqrt(10^40+1)>10^20	3.2.0 compares by doubles, which are too close here	True
+10^20<Sqrt(10^40+1)	3.2.0 compares by doubles, which are too close here	True
+Sqrt(10^40+1)==10^20	3.2.0 compares by doubles, which are too close here	False
 Rational(x,2)	written differently	Rational(x,2)
 Complex(x,2)	written differently	Complex(x,2)
 Range(x)	this is no list	Range(x)
@@ -354,8 +354,6 @@ x={1,2,3};x[[3;;0;;-1]]=5;x	there is no place 0	{1,2,3}
 Sort({b->1,a->1,c->0},#1[[2]]<=#2[[2]]&)	equal ones stay in their order	{c->0,b->1,a->1}
 k(a,k(b,k(c,d)))	what is flat is spread at once, however deep it is	k(a,b,c,d)
 {1/7^400==0.0,1/7^400>0.0,0.0<1/7^400,0.0==0}	so in the tests of the newer Symja	{False,True,True,True}
-Pi^(-1000)*E^700<10^(-200)	too small for doubles, so it stays open	E^700/Pi^1000<1/100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-E^(-800)*Pi^600>10^(-60)	too small for doubles, so it stays open	Pi^600/E^800>1/1000000000000000000000000000000000000000000000000000000000000
 {0.1+0.2,x}==={0.3,x}	so in the tests of the newer Symja	True
 {E^(I*Infinity),E^(-I*Infinity),2^(I*Infinity),x^(I*Infinity)}	2 goes round as `E` does	{Indeterminate,Indeterminate,Indeterminate,x^(I*Infinity)}
 DirectedInfinity(DirectedInfinity(x))	so in the tests of the newer Symja	DirectedInfinity(x)

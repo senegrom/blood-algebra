@@ -62,13 +62,14 @@ BooleanConvert Listable
 BooleanMinimize Listable
 Booleans
 Break HoldAll
+C NHoldAll
 Cancel Listable
 CartesianProduct
 Cases HoldAll
 Catalan Constant
 CatalanNumber Listable NumericFunction
 Catch HoldFirst
-Ceiling HoldRest Listable NumericFunction
+Ceiling Listable NumericFunction
 CForm HoldAll
 CharacteristicPolynomial
 Characters Listable
@@ -76,10 +77,12 @@ ChebyshevT Listable NumericFunction
 ChebyshevU Listable NumericFunction
 Check
 ChessboardDistance
+ChineseRemainder
 Chop
 Clear HoldAll
 ClearAll HoldAll
 ClearAttributes
+Clip
 Coefficient Listable
 CoefficientList
 Collect
@@ -94,6 +97,7 @@ ComposeList
 Composition Flat OneIdentity
 CompoundExpression HoldAll
 Condition HoldAll
+ConditionalExpression
 Conjugate Listable NumericFunction
 ConjugateTranspose
 ConstantArray HoldAll
@@ -113,6 +117,7 @@ Csc Listable NumericFunction
 Csch Listable NumericFunction
 CubeRoot Listable NumericFunction
 Curl
+Cyclotomic Listable
 D
 Decrement HoldFirst
 Default
@@ -128,14 +133,17 @@ Derivative NHoldAll
 Det
 DiagonalMatrix
 Diff
+Differences
+DigitCount Listable
 DigitQ
 Dimensions
 DiracDelta Listable Orderless
 DirectedInfinity Listable
 Direction
-DiscreteDelta HoldAll NumericFunction Orderless
+DiscreteDelta NumericFunction Orderless
 Discriminant Listable
 Distribute
+Div
 Divergence
 Divide HoldAll Listable NumericFunction
 DivideBy HoldFirst
@@ -174,6 +182,8 @@ Except
 Exp Listable NumericFunction
 Expand
 ExpandAll
+ExpandDenominator
+ExpandNumerator
 ExpIntegralE Listable NumericFunction
 ExpIntegralEi Listable NumericFunction
 Exponent Listable
@@ -191,14 +201,14 @@ FactorSquareFreeList Listable
 FactorTerms
 False
 Fibonacci Listable NumericFunction
-FindRoot
+FindRoot HoldAll
 First HoldRest
 Fit
 FixedPoint
 FixedPointList
 Flat
 Flatten HoldAll
-Floor HoldRest Listable NumericFunction
+Floor Listable NumericFunction
 Fold
 FoldList
 For HoldAll
@@ -209,10 +219,12 @@ FresnelS Listable NumericFunction
 FrobeniusSolve
 FromCharacterCode
 FromContinuedFraction
+FromDigits
 FullForm
 FullSimplify
 Function HoldAll
 Gamma Listable NumericFunction
+GaussianIntegers
 GCD Flat Listable OneIdentity Orderless
 GegenbauerC Listable NumericFunction
 GenerateConditions
@@ -220,6 +232,7 @@ GeometricMean
 Get
 Glaisher Constant
 GoldenRatio Constant
+Grad
 Graphics
 Greater
 GreaterEqual
@@ -230,6 +243,7 @@ Head
 Heads
 HeavisideTheta Listable NumericFunction Orderless
 HermiteH Listable NumericFunction
+HessianMatrix
 HilbertMatrix
 Hold HoldAll
 HoldAll
@@ -258,7 +272,9 @@ InputForm
 Insert
 Int HoldAll
 Integer
+IntegerDigits Listable
 IntegerExponent Listable
+IntegerLength Listable
 IntegerPart Listable NumericFunction
 IntegerPartitions
 IntegerQ
@@ -280,11 +296,12 @@ Join Flat OneIdentity
 Khinchin Constant
 KOrderlessPartitions
 KPartitions
-KroneckerDelta HoldAll NumericFunction Orderless
+KroneckerDelta NumericFunction Orderless
 KroneckerProduct Flat OneIdentity
 LaguerreL Listable NumericFunction
 LambertW Listable
 LaplaceTransform
+Laplacian
 Last HoldRest
 LCM Flat Listable Orderless
 LeafCount
@@ -352,7 +369,7 @@ Nest HoldAll
 NestList
 NestWhile
 NestWhileList
-NextPrime
+NextPrime Listable
 NFourierTransform HoldFirst
 NIntegrate HoldFirst
 NMaximize
@@ -366,6 +383,7 @@ Norm
 Normal
 Normalize
 Not
+Nothing
 NProduct
 NRoots
 NSolve
@@ -377,6 +395,7 @@ NumberQ
 Numerator Listable
 NumericFunction
 NumericQ
+O
 OddQ Listable
 OneIdentity
 Option
@@ -431,6 +450,8 @@ Prime Listable
 PrimePi Listable
 PrimeQ Listable
 Primes
+PrimitiveRoot Listable
+PrimitiveRootList Listable
 PrimitiveRoots
 Print
 Product HoldAll
@@ -476,6 +497,7 @@ RowReduce
 Rule SequenceHold
 RuleDelayed HoldRest SequenceHold
 SameQ
+SameTest
 Scan
 Sec Listable NumericFunction
 Sech Listable NumericFunction
@@ -485,6 +507,7 @@ Series
 SeriesCoefficient
 SeriesData
 Set HoldFirst SequenceHold
+SetAccuracy
 SetAttributes
 SetDelayed HoldAll SequenceHold
 SetPrecision
@@ -535,6 +558,7 @@ SyntaxQ
 Table HoldAll
 TagSet HoldAll SequenceHold
 Take NHoldRest
+Tally
 Tan Listable NumericFunction
 Tanh Listable NumericFunction
 Taylor
@@ -576,6 +600,7 @@ Unset HoldAll
 UpperCaseQ
 UpSet HoldAll SequenceHold
 UpSetDelayed HoldAll SequenceHold
+UpTo
 ValueQ
 VandermondeMatrix
 Variables

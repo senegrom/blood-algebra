@@ -1,11 +1,44 @@
-/// What is built in: every function has its line in one of the two parts, which says for which numbers of arguments it is there. The marks of its name say what happens to the arguments before, see `term/names.txt`.
+/// What is built in: every function has its line in one table, which says for which numbers of arguments it is there, and calls a method that gives the new expression. The first tables are here, and each part of the library has its own in its folder, `table.blood`.
+/// The marks of its name say what happens to the arguments before, see `term/names.txt`; `tools/names.py` finds out which table a name stands in.
 namespace symbloo
 
 /// What a call becomes, whose arguments are worked out; nothing if it stays as it is.
 fn Kernel.built_in(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
-    let n = k.len(t)
+    let (name, n) = (k.what(t), k.len(t))
+    match if name == NOBODY { BASICS } else { table_of(name) } {
+        BASICS => k.basics(t, n)?
+        OF_NUMBERS => k.of_numbers(t, n)?
+        OF_LISTS => {
+            // What is worked out inside one of these needs more of the stack, so they count as a level of their own.
+            k.go_down()?
+            let value = try k.of_lists(t, n)
+            k.work.depth -= 1
+            value?
+        }
+        OF_MATRICES => k.of_matrices(t, n)?
+        OF_FORMS => k.of_forms(t, n)?
+        OF_CALCULUS => k.of_calculus(t, n)?
+        OF_WHOLE_NUMBERS => k.of_whole_numbers(t, n)?
+        _ => .None
+    }
+}
+/// The same for a function that holds its arguments and works them out itself, as far as it needs them.
+fn Kernel.built_in_held(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
+    let (n, table) = (k.len(t), table_of(k.what(t)))
+    if table == CHOICES { return k.choices(t, n)? }
+    k.go_down()?
+    let value: Result<Option<Term>, GivenUp> = try { match table { HELD_LISTS => k.held_lists(t, n)?, HELD_SUMS => k.held_sums(t, n)?, _ => .None } }
+    k.work.depth -= 1
+    value?
+}
+/// In which table a name stands.
+fn table_of(name: u32) -> u8 { if name < KNOWN { TABLE_OF[name.to_u64()] } else { 0 } }
+
+/// Reckoning, comparing, asking and replacing.
+fn Kernel.basics(mut k: Kernel, t: Term, n: u64) -> Option<Term> fails { GivenUp } {
     match k.what(t) {
         // Reckoning
+        PLUS | TIMES | POWER if k.has_series(t) => k.reckon_with_series(t)?
         PLUS => .Some(k.add_up(t)?)
         TIMES => .Some(k.multiply(t)?)
         POWER => .Some(k.raise(t)?)
@@ -31,6 +64,7 @@ fn Kernel.built_in(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
         MATCH_Q if n == 2 => .Some(truth(k.matches(k.arg(t, 1), k.arg(t, 0))?))
         FREE_Q if n == 2 => .Some(truth(k.is_free_of(k.arg(t, 0), k.arg(t, 1))?))
         FREE_Q if n == 3 => if k.levels(k.arg(t, 2)) is .Some(l) { .Some(truth(k.is_free_at(k.arg(t, 0), k.arg(t, 1), l, 0)?)) } else { .None }
+        POSSIBLE_ZERO_Q if n == 1 => .Some(truth(k.is_zero(k.arg(t, 0))? != .No))
 
         // Rules, marks, and what is only there to be worked out
         EVALUATE | SEQUENCE | IDENTITY if n == 1 => .Some(k.arg(t, 0))
@@ -42,31 +76,14 @@ fn Kernel.built_in(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
         REPLACE_ALL if n == 2 => k.replaced(t)?
         REPLACE | REPLACE_REPEATED if n >= 2 => k.replaced(t)?
 
-        // Lists
-        LENGTH if n == 1 => .Some(k.whole(k.len(k.arg(t, 0)).to_i64()))
-        PART if n > 0 => k.part(k.arg(t, 0), k.args(t)[1..])
-        MAP | APPLY if n == 2 => .Some(k.at_levels(k.what(t), k.arg(t, 0), k.arg(t, 1), if k.what(t) == MAP { Levels { from: 1, to: 1 } } else { Levels { from: 0, to: 0 } }, 0)?)
-        MAP | APPLY if n == 3 => if k.levels(k.arg(t, 2)) is .Some(l) { .Some(k.at_levels(k.what(t), k.arg(t, 0), k.arg(t, 1), l, 0)?) } else { .None }
-        RANGE if n >= 1 && n <= 3 => k.range(t)?
-        JOIN => k.join(t)
-        APPEND | PREPEND if n == 2 && k.is_applied(k.arg(t, 0)) => { let args = k.args(k.arg(t, 0)); if k.what(t) == APPEND { args.push(k.arg(t, 1)) } else { args.insert(0, k.arg(t, 1)) ?? () }; .Some(k.apply(k.head(k.arg(t, 0)), args)) }
-        SORT if (n == 1 || n == 2) && k.is_applied(k.arg(t, 0)) => .Some(k.sort(t)?)
-
-        // `Function(..)(x)`, and the functions that can be given an argument later: `Map(f)(x)` is `Map(f, x)`, and `MatchQ(p)(x)` is `MatchQ(x, p)`.
-        NOBODY if n == 1 && k.len(k.head(t)) == 1 => match k.what(k.head(t)) {
-            FUNCTION => k.call_function(t)
-            MAP | APPLY => .Some(k.make(k.what(k.head(t)), [k.arg(k.head(t), 0), k.arg(t, 0)]))
-            MATCH_Q | FREE_Q | CASES | REPLACE_ALL | REPLACE_REPEATED | REPLACE | APPEND | PREPEND => .Some(k.make(k.what(k.head(t)), [k.arg(t, 0), k.arg(k.head(t), 0)]))
-            _ => .None
-        }
-        NOBODY if k.what(k.head(t)) == FUNCTION => k.call_function(t)
+        // `Function(..)(x)`, `Derivative(1)[f]`, and the functions that can be given an argument later
+        NOBODY if k.is_applied(k.head(t)) => match k.what(k.head(t)) { FUNCTION => k.call_function(t), DERIVATIVE => if n == 1 { k.derived_function(t)? } else { .None }, _ => k.call_later(t) }
         _ => .None
     }
 }
 
-/// The same for a function that holds its arguments and works them out itself, as far as it needs them. What it calls stands on the stack above it, with room for whatever happens in any of these lines, so only what holds arguments belongs here.
-fn Kernel.built_in_held(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
-    let n = k.len(t)
+/// Choosing, and definitions.
+fn Kernel.choices(mut k: Kernel, t: Term, n: u64) -> Option<Term> fails { GivenUp } {
     match k.what(t) {
         // Reckoning, in terms of others
         SUBTRACT if n == 2 => .Some(k.make(PLUS, [k.arg(t, 0), k.make(TIMES, [MINUS_ONE, k.arg(t, 1)])]))
@@ -89,11 +106,6 @@ fn Kernel.built_in_held(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp 
         ATTRIBUTES if n == 1 && k.is_name(k.arg(t, 0)) => .Some(k.attributes(k.arg(t, 0)))
         MODULE | WITH | BLOCK if n == 2 => k.in_scope(t)?
         WITH if n > 2 => .Some(k.make(WITH, [k.arg(t, 0), k.make(WITH, k.args(t)[1..])]))
-
-        // Lists
-        FIRST | LAST if n == 1 || n == 2 => k.end_of(t)
-        CASES if n >= 2 && n <= 4 => k.cases(t)?
-        TABLE if n > 1 => k.table(k.arg(t, 0), k.args(t)[1..])?
         _ => .None
     }
 }

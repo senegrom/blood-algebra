@@ -131,6 +131,7 @@ fn Kernel.number_as_call(mut k: Kernel, t: Term) -> Term {
         .Some(.Fraction { x }) => .Some((RATIONAL, .Whole { n: x.numerator().to_owned() }, .Whole { n: x.denominator().to_owned() }))
         .Some(.Complex { re, im }) => .Some((COMPLEX, .Fraction { x: re.clone() }, .Fraction { x: im.clone() }))
         .Some(.DoubleComplex { re, im }) => .Some((COMPLEX, .Double { x: re }, .Double { x: im }))
+        .Some(.LongComplex { re, im }) => .Some((COMPLEX, .Long { x: re.clone() }, .Long { x: im.clone() }))
         _ => .None
     }
     let .Some((name, a, b)) = parts else { return t }

@@ -1,8 +1,10 @@
 # Writes symbloo/term/reference.txt anew, from the top folder: each line there has something to ask, and behind it what Symja 3.2.0 answers. New questions can be added without an answer.
+# Numbers with more than 17 typed digits are not among them: 3.2.0 rounds them to a double, and newer versions keep all digits, as it is done here.
 # It needs Java 21 or newer, and a folder with the jars of org.matheclipse:matheclipse-core:3.2.0 and of all that it rests on:   python tools/term_table.py FOLDER
-import subprocess, sys
+import re, subprocess, sys
 
 TABLE = 'symbloo/term/reference.txt'
+KNOWN = {line.split()[0].lower(): line.split()[0] for line in open('symbloo/term/names.txt', encoding='utf-8') if line.strip()}
 
 def split(full):
     """The arguments of List(...), at its own commas."""
@@ -21,6 +23,8 @@ for r, answer in zip(rows, said.stdout.split('\n'), strict=False):
     assert text != '!', f'Symja has no answer to {r[1:]}: {full}'
     # What is a pattern with a name everywhere else has a name of its own in this version if it stands for several.
     full = full.replace('PatternSequence(', 'Pattern(')
+    # A name that only newer versions know has small letters in this one.
+    full = re.sub(r'"[^"]*"|[A-Za-z$][A-Za-z0-9$]+', lambda m: KNOWN.get(m[0], m[0]), full)
     out.append('\t'.join(['read', r[1], full] if r[0] == 'read' else ['write', full, text] if r[0] == 'write' else ['order', *split(full)]))
 assert len(out) == len(rows), 'Symja stopped early'
 open(TABLE, 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')

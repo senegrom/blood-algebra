@@ -13,17 +13,18 @@ fn Kernel.add_up(mut k: Kernel, t: Term) -> Term fails { GivenUp } {
         let (a, j) = (args[i].0, i + 1)
         while j < args.len() && k.is_like(a, args[j].0) && k.what(a) != DIRECTED_INFINITY { j += 1 }
         // One that is alone stays as it was.
-        if j == i + 1 { if !(k.number_of(a) is .Some(n) && n.is_zero()) { parts.push(args[i].1) } }
+        if j == i + 1 { if !(k.number_of(a) is .Some(n) && n.is_nothing()) { parts.push(args[i].1) } }
         else {
             let many = k.coefficient(a)
             for b in args[i + 1..j] { many = many.add(k.coefficient(b.0)); k.count_step()?; k.check_length(many)? }
-            if !many.is_zero() { let c = k.number(move many); parts.push(if k.is_number(a) { c } else { k.with_coefficient(c, a) }) }
+            if !many.is_nothing() { let c = k.number(move many); parts.push(if k.is_number(a) { c } else { k.with_coefficient(c, a) }) }
         }
         i = j
     }
     if infinite { return k.add_infinity(parts) }
     // Decimals that cancel leave a decimal.
     if parts.is_empty() { return if args.any({ a => k.is_decimal(a.0) }) && args.all({ a => k.is_number(a.0) }) { k.double(0.0) } else { ZERO } }
+    if k.has_pairs(parts) { parts = k.join_terms(move parts) }
     if moved || parts.len() == 1 { k.in_order(PLUS, parts) } else { k.make(PLUS, parts) }
 }
 

@@ -1,4 +1,4 @@
-/// About how large an expression without letters is, by doubles. That is quick, and enough to see a sign or to tell two values apart. It never proves that something is 0.
+/// About how large an expression without letters is, by doubles. That is quick, and mostly enough to see a sign or to tell two values apart; where it is not, `functions/value.blood` works with more digits. It never proves that something is 0.
 namespace symbloo
 
 /// The value is within `off` of `re + im*I`, in both parts.
@@ -32,7 +32,7 @@ fn Near.ln(a: Near) -> Option<Near> {
 /// Nothing for an expression with letters, or if its value is too large or not clear. What was found out is kept, for the same roots and constants are asked for again and again.
 fn Kernel.near(mut k: Kernel, t: Term) -> Option<Near> fails { GivenUp } {
     if !k.notes[t.at.to_u64()].numeric { return .None }
-    if k.number_of(t) is .Some(n) { let (re, im) = n.to_f64s(); return if re.is_finite() && im.is_finite() { .Some(Near.of(re, im, 0.0, !(n is .Complex { .. } | .DoubleComplex { .. }))) } else { .None } }
+    if k.number_of(t) is .Some(n) { let (re, im) = n.to_f64s(); return if re.is_finite() && im.is_finite() { .Some(Near.of(re, im, 0.0, n.is_real())) } else { .None } }
     if !k.is_applied(t) { return if constant(t.at) is .Some(x) { .Some(Near.of(x, 0.0, 0.0, true)) } else { .None } }
     if k.work.near.get_cloned(t) is .Some(known) { return known }
     k.count_step()?
@@ -40,8 +40,17 @@ fn Kernel.near(mut k: Kernel, t: Term) -> Option<Near> fails { GivenUp } {
     let value = try k.near_applied(t)
     k.work.depth -= 1
     let x = value?
+    // Where parts of a sum nearly cancel, more digits say what is left.
+    let x = if x is .Some(y) && y.off > 1.0e-9 * y.size() { .Some(k.near_by_digits(t)? ?? y) } else { x }
     k.work.near.insert(t, x)
     x
+}
+/// With up to 120 decimal digits. What is still 0 then is most likely that, and looking on would take long.
+fn Kernel.near_by_digits(mut k: Kernel, t: Term) -> Option<Near> fails { GivenUp } {
+    let .Some(z) = k.value_with(t, 60, [], 400)? else { return .None }
+    let (n, real) = (z.doubles(), z.is_real())
+    let (re, im) = n.to_f64s()
+    .Some(Near.of(re, im, 2.0 * z.off().to_f64(), real))
 }
 fn Kernel.near_applied(mut k: Kernel, t: Term) -> Option<Near> fails { GivenUp } {
     let args: Vec<Near> = []
@@ -86,7 +95,7 @@ fn Kernel.call_with_doubles(mut k: Kernel, head: Term, args: [Near]) -> Option<N
     let value = k.evaluate(k.apply(head, numbers))?
     let .Some(n) = k.number_of(value) else { return .None }
     let (re, im) = n.to_f64s()
-    .Some(Near { re, im, off: 0.0, real: !(n is .Complex { .. } | .DoubleComplex { .. }) })
+    .Some(Near { re, im, off: 0.0, real: n.is_real() })
 }
 
 /// The names that stand for a number.
@@ -107,11 +116,15 @@ fn constant(name: u32) -> Option<f64> {
 pub fn Kernel.sign(mut k: Kernel, t: Term) -> Option<i64> fails { GivenUp } {
     if k.number_of(t) is .Some(n) { return n.sign() }
     k.begin_with(t)?
-    if k.near(t)? is .Some(x) && x.real && x.re.abs() > x.off { .Some(if x.re < 0.0 { -1 } else { 1 }) } else { .None }
+    let near = k.near(t)?
+    if near is .Some(x) && (!x.real || x.re.abs() > x.off) { return if !x.real { .None } else if x.re < 0.0 { .Some(-1) } else { .Some(1) } }
+    // `E^1000` is too large for a double, and `E^(-1000)` too small. What is 0 with many digits stays open.
+    if near is .Some(x) && x.off > 1.0e-300 || !k.notes[t.at.to_u64()].numeric { return .None }
+    if k.value_with(t, 1)? is .Some(z) && z.is_real() { z.re.sign() } else { .None }
 }
 /// Nothing for a complex one.
 pub fn Number.sign(a: Number) -> Option<i64> {
-    match a { .Whole { n } => .Some(n.sign()), .Fraction { x } => .Some(x.sign()), .Double { x } => .Some(if x < 0.0 { -1 } else if x > 0.0 { 1 } else { 0 }), _ => .None }
+    match a { .Whole { n } => .Some(n.sign()), .Fraction { x } => .Some(x.sign()), .Double { x } => .Some(if x < 0.0 { -1 } else if x > 0.0 { 1 } else { 0 }), .Long { x } => .Some(x.x.sign()), _ => .None }
 }
 
 /// The value as a double, or as one for each part. Nothing if there is none, as for an expression with letters.

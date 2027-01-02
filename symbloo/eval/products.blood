@@ -18,6 +18,7 @@ fn Kernel.multiply(mut k: Kernel, t: Term) -> Term fails { GivenUp } {
     }
     if infinite { return k.multiply_infinity(number, parts)? }
     if number.is_zero() { return if parts.is_empty() { k.number(move number) } else { ZERO } }
+    if k.has_pairs(parts) { parts = k.join_gammas(k.join_functions(move parts))? }
     if number.is_exact() && parts.any({ a => k.is_root(a) }) { parts = k.gather_roots(number, parts)?; number = .Whole { n: Whole.of(1) } }
     for a in parts { if k.number_of(a) is .Some(n) { number = number.mul(n) } }
     parts.retain({ a => !k.is_number(a) })
@@ -40,7 +41,9 @@ fn Kernel.terms_of_exponent(mut k: Kernel, e: Term) -> Vec<Term> {
 }
 
 /// `number` times the factors. -1 goes into a single sum, or into one with mostly minus signs; the minus of a fraction goes into the first sum.
-fn Kernel.product_of(mut k: Kernel, move number: Number, move parts: Vec<Term>) -> Term {
+fn Kernel.product_of(mut k: Kernel, move given: Number, move parts: Vec<Term>) -> Term {
+    // What came of `-4*1/2` is a whole number.
+    let number = if given is .Fraction { x } && x.is_whole() { Number.Whole { n: x.numerator().to_owned() } } else { given }
     let (minus, fraction) = (number is .Whole { n } && n.neg().is_one(), number is .Fraction { x } && x.sign() < 0)
     if minus || fraction {
         let sum = parts.find_index({ a => k.what(a) == PLUS && (fraction || parts.len() == 1 || k.has_mostly_minus(a)) })

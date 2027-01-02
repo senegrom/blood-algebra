@@ -6,6 +6,12 @@ fn Kernel.last_of(mut k: Kernel, lines: str) -> str { let last = ""; for x in st
 /// The same in a kernel of their own.
 fn last_value(lines: str) -> str { let k = Kernel.new(); k.last_of(lines) }
 
+test "a power that is too long to be written down stays one thing among the factors under a root" {
+    for (text, wanted) in [("Sqrt(10^10^10*Pi)", "Sqrt(10^10000000000*Pi)"), ("(2^4294967297*Pi)^(1/3)*Sqrt(2)", "Sqrt(2)*(2^4294967297*Pi)^(1/3)"), ("((1+2*I)^(10^10)*Pi)^(1/3)", "((1+I*2)^10000000000)^(1/3)*Pi^(1/3)"), ("Sqrt(10^10^10*2.5)", "Sqrt(2.5*10^10000000000)"), ("10^10^10*Sqrt(10)", "10^(20000000001/2)")] {
+        assert "$text is ${last_value(text)}" == "$text is $wanted"
+    }
+}
+
 test "nothing is nested so deeply that it stops the program" {
     let k = Kernel.new()
     let t = k.name("x")
@@ -22,7 +28,9 @@ test "nothing is nested so deeply that it stops the program" {
     for rule in ["f(n_):=1+f(n+1)", "f(n_):=2*f(n+1)", "f(n_):=x^f(n+1)", "f(n_):=If(n>0,1+f(n+1),0)", "f(n_):=Module({m=n},Which(m<=0,0,True,f(m+1)+1))", "f(n_):=With({m=n},Switch(m,0,0,_,f(m+1)+1))", "f(n_):=Block({m=n},(1;f(m+1)+1))"
         "f(n_):=Table(f(n+1),{i,1})", "f(n_):=Table(1,{i,f(n+1)})", "f(n_)/;f(n+1)==1:=1", "f(n_?f):=1", "f(n_):={n}/.m_Integer:>f(m+1)", "f(n_):=Cases({n},m_Integer:>f(m+1))", "f(n_):=Map(f,{n+1})", "f(n_):=Sort({3,2,1},f(n+1))"
         "f=Function(n,#0(n+1)+f(n+1))", "f(n_):=f(n+1)&&True", "f(n_):=f(n+1)<1", "f(n_):=f(n+1)[[1]]", "f(n_):=(y=f(n+1))", "f(n_):=MatchQ(n,f(n+1))", "f(n_):=TrueQ(f(n+1))", "f(n_):=f(n+1)[n]"
-        "f(n_):=Range(f(n+1))", "f(n_):=ReleaseHold(Hold(f(n+1)+1))", "f=(1+#0(#+1))&"] {
+        "f(n_):=Range(f(n+1))", "f(n_):=ReleaseHold(Hold(f(n+1)+1))", "f=(1+#0(#+1))&"
+        "f(n_):=Sum(f(n+1),{i,1,2})", "f(n_):=Product(f(n+1),{i,1,2})", "f(n_):=Integrate(f(n+1),x)", "f(n_):=Limit(f(n+1)+x,x->0)", "f(n_):=D(f(n+1)*x,x)", "f(n_):=Do(f(n+1),{1})", "f(n_):=While(f(n+1),1)", "f(n_):=Catch(f(n+1))"
+        "f(n_):=FixedPoint(f,n+1)", "f(n_):=Nest(f,n+1,1)", "f(n_):=SortBy({1,2},f)", "f(n_):=Fold(f(#1+#2)&,n,{1})", "f(n_):=Select({1},f)", "f(n_):=Count({1},_?f)", "f(n_):=Position({1},_?f)", "f(n_):=FindRoot(f(x)==1,{x,1})"] {
         let k = Kernel.new()
         assert "$rule: ${k.last_of("$rule\nf(1)")}" == "$rule: given up: it needs itself too often"
         // It goes on afterwards.
@@ -222,4 +230,17 @@ test "names in one place are not mistaken for those outside" {
         // There is nothing behind the last argument.
         ("{##2}&[1]", "{}"), ("{##3}&[1]", "{##3}")
     ] { assert "$lines: ${last_value(lines)}" == "$lines: $value" }
+}
+
+test "a new kernel has what was defined and what is kept, and nothing else" {
+    let k = Kernel.new()
+    for line in ["f(x_):=x^2+a", "f(0)=7", "g(x_)/;x>b:=Module({y=x},y+1)", "a=3", "SetAttributes(h,Orderless)", "b=1/3", "Expand((x+y+z)^20)"] { let _ = k.value_of(line) }
+    let keep = [k.evaluate(k.read("{f(2),u,1.5,\"text\",-I*q,h(d,c)}")?)?, k.read("Sin(w)^2")?]
+    let (texts, before) = ([k.write(t) for t in keep], k.size())
+    let new = k.renewed(mut keep)
+    assert [new.write(t) for t in keep] == texts && texts[0] == "{7,u,1.5,\"text\",-I*q,h(c,d)}"
+    assert before > 1500 && new.size() < 800
+    for (line, value) in [("f(0)", "7"), ("f(t)", "3+t^2"), ("g(5)", "6"), ("g(-1)", "g(-1)"), ("a+b", "10/3"), ("h(2,1)", "h(1,2)"), ("z", "z"), ("a=.", "Null"), ("f(t)", "a+t^2")] { assert "$line is ${new.value_of(line)}" == "$line is $value" }
+    // What `Module` made does not come again.
+    assert new.value_of("Module({y},y)") != k.value_of("Module({y},y)") || new.work.locals == k.work.locals
 }

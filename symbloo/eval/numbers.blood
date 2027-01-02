@@ -1,4 +1,4 @@
-/// Reckoning with the numbers of expressions. Exact ones stay exact; beside a double they become doubles.
+/// Reckoning with the numbers of expressions. Exact ones stay exact; beside a double they become doubles, and beside a decimal that knows its right digits they become such ones.
 namespace symbloo
 
 /// The number with these two parts. Without the second one, or if that is 0.0, it is real.
@@ -6,13 +6,51 @@ fn Number.of_sides(re: Side, im: Option<Side>) -> Number {
     match (re, im) {
         (.Exact { x }, .None) => .Fraction { x: x.clone() }
         (.Exact { x }, .Some(.Exact { x: y })) => .Complex { re: x.clone(), im: y.clone() }
+        (.Long { x }, .None) => .Long { x: x.clone() }
+        (.Long { x }, .Some(y)) if !(y is .Rounded { .. }) => .LongComplex { re: x.clone(), im: y.beside(x) }
+        (.Exact { x }, .Some(.Long { x: y })) => .LongComplex { re: re.beside(y), im: y.clone() }
         (x, .None) => .Double { x: x.to_f64() }
         (x, .Some(y)) => if y.to_f64() == 0.0 { .Double { x: x.to_f64() } } else { .DoubleComplex { re: x.to_f64(), im: y.to_f64() } }
     }
 }
-fn Side.add(a: Side, b: Side) -> Side { if a is .Exact { x } && b is .Exact { x: y } { .Exact { x: x.add(y) } } else { .Rounded { x: a.to_f64() + b.to_f64() } } }
-fn Side.mul(a: Side, b: Side) -> Side { if a is .Exact { x } && b is .Exact { x: y } { .Exact { x: x.mul(y) } } else { .Rounded { x: a.to_f64() * b.to_f64() } } }
-fn Side.neg(a: Side) -> Side { match a { .Exact { x } => .Exact { x: x.neg() }, .Rounded { x } => .Rounded { x: -x } } }
+/// An exact part beside one with right digits: with as many, or exactly 0.
+fn Side.beside(s: Side, other: Sure) -> Sure {
+    match s { .Long { x } => x.clone(), .Exact { x } if x.is_zero() => Sure { x: Real.small(0), p: std.f64.INFINITY }, _ => { let p = if other.p > 0.0 && other.p < 1.0e8 { other.p } else { DIGITS_OF_A_DOUBLE }; Sure.of(s.real(bits_for_right(p)), p) } }
+}
+/// What is exact with an error that is far below that of the other one, and a double with the digits that it has.
+fn Side.sure(s: Side, beside: Side) -> Sure {
+    match s {
+        .Long { x } => x.clone()
+        .Rounded { x } => Sure.of(Real.of_f64(x) ?? Real.small(0), DIGITS_OF_A_DOUBLE)
+        .Exact { x } => {
+            if x.is_zero() { return Sure { x: Real.small(0), p: std.f64.INFINITY } }
+            let size = (x.numerator().bits().to_i64() - x.denominator().bits().to_i64()).to_f64()
+            let places = if beside is .Long { x: y } && y.p < 1.0e8 { std.f64.max(y.accuracy() * 3.33 + size, y.p * 3.33) } else { 0.0 }
+            // Beside something tiny it does not need all digits up to there, and then it is no more exact than any other.
+            if places > MOST_RIGHT * 3.33 { return Sure.of(Real.of_fraction(x, bits_for_right(MOST_RIGHT)), MOST_RIGHT) }
+            Sure { x: Real.of_fraction(x, std.f64.max(places, 0.0).to_i64() + 64), p: std.f64.INFINITY }
+        }
+    }
+}
+/// How many decimal digits of a double are right.
+const DIGITS_OF_A_DOUBLE: f64 = 15.954589770191003
+fn Side.add(a: Side, b: Side) -> Side {
+    if a is .Exact { x } && b is .Exact { x: y } { return .Exact { x: x.add(y) } }
+    if a is .Exact { x } && x.is_zero() && b is .Long { .. } { return b.clone() }
+    if b is .Exact { x } && x.is_zero() && a is .Long { .. } { return a.clone() }
+    if !(a is .Long { .. } || b is .Long { .. }) { return .Rounded { x: a.to_f64() + b.to_f64() } }
+    let x = a.to_f64() + b.to_f64()
+    // Beside a double only its digits count, if it is not too large for one.
+    if (a is .Rounded { .. } || b is .Rounded { .. }) && x.is_finite() { .Rounded { x } } else { .Long { x: a.sure(b).add(b.sure(a)) } }
+}
+fn Side.mul(a: Side, b: Side) -> Side {
+    if a is .Exact { x } && b is .Exact { x: y } { return .Exact { x: x.mul(y) } }
+    if (a is .Exact { x } && x.is_zero() && b is .Long { .. }) || (b is .Exact { x: y } && y.is_zero() && a is .Long { .. }) { return .Exact { x: Fraction.small(0) } }
+    if !(a is .Long { .. } || b is .Long { .. }) { return .Rounded { x: a.to_f64() * b.to_f64() } }
+    let x = a.to_f64() * b.to_f64()
+    if (a is .Rounded { .. } || b is .Rounded { .. }) && x.is_finite() { .Rounded { x } } else { .Long { x: a.sure(b).mul(b.sure(a)) } }
+}
+fn Side.neg(a: Side) -> Side { match a { .Exact { x } => .Exact { x: x.neg() }, .Rounded { x } => .Rounded { x: -x }, .Long { x } => .Long { x: x.neg() } } }
 
 pub fn Number.add(a: Number, b: Number) -> Number {
     if a is .Whole { n } && b is .Whole { n: m } { return .Whole { n: n.add(m) } }
@@ -37,6 +75,8 @@ pub fn Number.inverse(a: Number) -> Number requires !a.is_zero() {
         .Fraction { x } => .Fraction { x: x.inverse() }
         .Complex { re, im } => { let size = re.mul(re).add(im.mul(im)); .Complex { re: re.div(size), im: im.neg().div(size) } }
         .Double { x } => .Double { x: 1.0 / x }
+        .Long { x } => .Long { x: x.inverse() }
+        .LongComplex { re, im } => { let size = re.mul(re).add(im.mul(im)).inverse(); .LongComplex { re: re.mul(size), im: im.neg().mul(size) } }
         // The larger part is divided first, for its square can be too large for a double.
         .DoubleComplex { re, im } => if re.abs() >= im.abs() { let q = im / re; let d = re + im * q; .DoubleComplex { re: 1.0 / d, im: -q / d } } else { let q = re / im; let d = re * q + im; .DoubleComplex { re: q / d, im: -1.0 / d } }
     }
@@ -47,23 +87,37 @@ pub fn Number.pow(a: Number, n: i32) -> Number requires n >= 0 || !a.is_zero() {
         .Whole { n: m } if n >= 0 => return .Whole { n: m.pow(n.to_u32()) }
         .Whole { n: m } => return .Fraction { x: Fraction.whole(m.clone()).pow(n) }
         .Fraction { x } => return .Fraction { x: x.pow(n) }
+        // Less is lost if the power is divided by.
+        .Long { .. } | .LongComplex { .. } if n < 0 && n > std.i32.MIN => return a.pow(-n).inverse()
         _ => {}
     }
-    let (y, square, left): (Number, Number, u32) = (if a.is_exact() { Number.Whole { n: Whole.of(1) } } else { Number.Double { x: 1.0 } }, if n < 0 { a.inverse() } else { a.clone() }, n.unsigned_abs())
-    while left > 0 { if left % 2 == 1 { y = y.mul(square) }; left /= 2; if left > 0 { square = square.mul(square) } }
+    let (y, square, left): (Number, Number, u32) = (if a is .Double { .. } | .DoubleComplex { .. } { Number.Double { x: 1.0 } } else { Number.Whole { n: Whole.of(1) } }, if n < 0 { a.inverse() } else { a.clone() }, n.unsigned_abs())
+    while left > 0 { if left % 2 == 1 { y = y.mul(square) }; left /= 2; if left > 0 { square = square.squared() } }
     y
+}
+/// (x+y*I)^2 is (x-y)*(x+y)+2*x*y*I, which for numbers with errors is nearer than the product.
+fn Number.squared(a: Number) -> Number {
+    let .LongComplex { re, im } = a else { return a.mul(a) }
+    let product = re.mul(im)
+    .LongComplex { re: re.add(im.neg()).mul(re.add(im)), im: Sure { x: product.x.shift(1), p: if product.x.is_zero() { product.p - 0.3010299956639812 } else { product.p } } }
 }
 
 /// Also for 0.0.
-pub fn Number.is_zero(a: Number) -> bool { match a { .Whole { n } => n.is_zero(), .Fraction { x } => x.is_zero(), .Double { x } => x == 0.0, .Complex { re, im } => re.is_zero() && im.is_zero(), .DoubleComplex { re, im } => re == 0.0 && im == 0.0 } }
+pub fn Number.is_zero(a: Number) -> bool { match a { .Whole { n } => n.is_zero(), .Fraction { x } => x.is_zero(), .Double { x } => x == 0.0, .Complex { re, im } => re.is_zero() && im.is_zero(), .DoubleComplex { re, im } => re == 0.0 && im == 0.0, .Long { x } => x.x.is_zero(), .LongComplex { re, im } => re.x.is_zero() && im.x.is_zero() } }
 /// Also for 1.0.
 pub fn Number.is_one(a: Number) -> bool { match a { .Whole { n } => n.is_one(), .Double { x } => x == 1.0, _ => false } }
-pub fn Number.is_exact(a: Number) -> bool { match a { .Double { .. } | .DoubleComplex { .. } => false, _ => true } }
+pub fn Number.is_exact(a: Number) -> bool { match a { .Whole { .. } | .Fraction { .. } | .Complex { .. } => true, _ => false } }
+pub fn Number.is_real(a: Number) -> bool { match a { .Complex { .. } | .DoubleComplex { .. } | .LongComplex { .. } => false, _ => true } }
+/// Whether nothing is left of it in a sum. A 0 that knows how far it can be off says how much of the sum is right.
+fn Number.is_nothing(a: Number) -> bool { a.is_zero() && !a.is_long() }
+/// Whether it knows how many of its digits are right.
+fn Number.is_long(a: Number) -> bool { match a { .Long { .. } | .LongComplex { .. } => true, _ => false } }
+fn Kernel.is_long(k: Kernel, t: Term) -> bool { k.number_of(t) is .Some(n) && n.is_long() }
 /// Whether it is exactly 1, -1, `I` or `-I`.
 fn Number.is_unit(a: Number) -> bool { match a { .Whole { n } => n.abs().is_one(), .Complex { re, im } => re.is_zero() && im.abs().is_one(), _ => false } }
 /// How long all its whole numbers are together, in the binary system.
 fn Number.bits(a: Number) -> u64 {
-    match a { .Whole { n } => n.bits(), .Fraction { x } => x.bits(), .Complex { re, im } => re.bits() + im.bits(), _ => 64 }
+    match a { .Whole { n } => n.bits(), .Fraction { x } => x.bits(), .Complex { re, im } => re.bits() + im.bits(), .Long { x } => x.x.man.bits() + 64, .LongComplex { re, im } => re.x.man.bits() + im.x.man.bits() + 64, _ => 64 }
 }
 fn Fraction.bits(x: Fraction) -> u64 { x.numerator().bits() + x.denominator().bits() }
 /// The longest number that is worked with, in the binary system: that is some hundred thousand digits. With longer ones a single step could take minutes, and nobody could stop it.
