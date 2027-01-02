@@ -84,3 +84,43 @@ fn double_of(text: str) -> u64 {
     if digits.len() > 2 { for c in std.text.chars(digits[2..].clone()) { part = part * 16 + (if c <= '9' { c.to_u64() - 48 } else { c.to_u64() - 87 }) } }
     if digits.starts_with("0") { sign | part } else { sign | (power + 1023).to_u64() << 52 | part }
 }
+
+test "prime numbers, the next ones and how many there are, as SymPy knows them" {
+    provide { std.sys.SystemFs } {
+        for p in lines_of("prime")? { let n = Whole.parse(p[0])?; assert "$n ${n.is_prime()}" == "${p[0]} ${p[1] == "1"}" }
+        for p in lines_of("next")? { let n = Whole.parse(p[0])?; assert "$n ${n.next_prime()} ${n.prime_before() ?? Whole.of(0)}" == "${p[0]} ${p[1]} ${p[2]}" }
+        for p in lines_of("count")? { assert "${p[0]} ${count_primes(std.num.parse_u64(p[0])?, Limits {})?}" == "${p[0]} ${p[1]}" }
+        for p in lines_of("at")? { assert "${p[0]} ${prime_at(std.num.parse_u64(p[0])?, Limits {})?}" == "${p[0]} ${p[1]}" }
+    }
+    assert Whole.of(2).prime_before() is .None && Whole.of(3).prime_before() == .Some(Whole.of(2)) && Whole.of(-9).next_prime() == Whole.of(2)
+    assert primes_between(2, 30) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29] && primes_between(24, 29).is_empty() && primes_between(1_000_000, 1_000_040) == [1_000_003, 1_000_033, 1_000_037, 1_000_039]
+    assert (try count_primes(1 << 50, Limits.of_ms(20))) is .Err(_)
+}
+
+test "whole numbers are taken apart into primes" {
+    provide { std.sys.SystemFs } {
+        for p in lines_of("factors")? {
+            let text = p[0].clone()
+            for (q, many) in Whole.parse(p[0])?.factors()? { text.push(" $q $many") }
+            assert text == std.text.join(p, " ")
+        }
+    }
+    // Two primes of 45 digits each: that is given up after some time or steps.
+    let long = Whole.of(10).pow(45).next_prime().mul(Whole.of(10).pow(44).next_prime())
+    assert (try long.factors(Limits.of_ms(100))) is .Err(_) && (try long.factors(Limits { steps: 1000 })) is .Err(e) && e.why == "it takes too many steps"
+}
+
+test "powers and inverses modulo a number, and the symbol of Jacobi" {
+    provide { std.sys.SystemFs } {
+        for p in lines_of("power")? {
+            let (a, e, m) = (Whole.parse(p[0])?, Whole.parse(p[1])?, Whole.parse(p[2])?)
+            let back = if a.pow_mod(e.neg(), m) is .Some(x) { x.to_str() } else { "-" }
+            assert "$a $e $m ${a.pow_mod(e, m) ?? Whole.of(-1)} $back" == std.text.join(p, " ")
+            let (g, x, y) = a.bezout(m)
+            assert g == a.gcd(m) && a.mul(x).add(m.mul(y)) == g
+            // The same by the way that is made for many products.
+            if !m.is_even() && !m.is_one() { let n = Modulus.of(m); assert n.pow(n.rest(a), e) == n.rest(a.pow_mod(e, m) ?? Whole.of(-1)) }
+        }
+        for p in lines_of("jacobi")? { assert "${p[0]} ${p[1]} ${Whole.parse(p[0])?.jacobi(Whole.parse(p[1])?)}" == "${p[0]} ${p[1]} ${p[2]}" }
+    }
+}

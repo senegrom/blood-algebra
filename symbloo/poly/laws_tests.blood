@@ -137,6 +137,11 @@ test "factors make up the whole, and are at least as many as it was made of" {
         }
         assert product_of(all, n)? == p && count >= parts
         for i in 1..all.list.len() { assert !(all.list[i].base == all.list[i - 1].base) && all.list[i].base.total_degree() >= all.list[i - 1].base.total_degree() }
+        // Taken apart by powers alone it has the same irreducible factors, each in the same power.
+        let (some, met) = (p.factors_by_powers()?, 0u64)
+        assert product_of(some, n)? == p
+        for q in some.list { for r in q.base.factors()?.list { assert r.exponent == 1 && all.list.any({ s => s.base == r.base && s.exponent == q.exponent }); met += 1 } }
+        assert met == all.list.len()
     }
 }
 
@@ -157,7 +162,7 @@ test "factors in several letters begin only where it leads to something" {
     // Each letter has a prime number of its own there, and they get further off.
     let (reach, state) = (3u64, 7u64)
     let at = PrimeField.of(FIRST_PRIME).different_primes(40, mut reach, mut state)
-    for i in 0..40u64 { assert at[i].abs().to_i64() is .Some(n) && prime_from(n.to_u64()) == n.to_u64() && !at[0..i].any({ z => z.abs() == at[i].abs() }) }
+    for i in 0..40u64 { assert at[i].abs().is_prime() && !at[0..i].any({ z => z.abs() == at[i].abs() }) }
     assert at.any({ z => z.sign() < 0 }) && at.any({ z => z.sign() > 0 }) && reach > 150
     // Modulo a prime: (x-y)*(x+2*y+1) comes from its factors for y = 0. x^2-1-y is (x-1)*(x+1) there, but these do not lead to factors of it.
     let f = PrimeField.of(FIRST_PRIME)
@@ -320,9 +325,8 @@ test "the parts below: rows of words, numbers modulo a prime, prime numbers" {
         assert f.dot(top, top, 39, std.u64.MAX) == f.mul(f.mul(f.p - 1, f.p - 1), f.of_words([40]))
         if x != 0 && y != 0 { assert f.mul(f.invert(x), x) == f.one && f.invert_all([x, y, x]) == [f.invert(x), f.invert(y), f.invert(x)] }
     }
-    // The next primes after 2^61, and numbers that some tests take for primes: squares, products of two primes, of three.
+    // The next primes after 2^61.
     let f = PrimeField.of(FIRST_PRIME)
     for p in [2_305_843_009_213_693_973u64, 2_305_843_009_213_694_009, 2_305_843_009_213_694_017, 2_305_843_009_213_694_087] { f = f.next(); assert f.p == p }
-    assert PrimeField.is_prime(FIRST_PRIME) && PrimeField.is_prime(2_635_249_153_387_078_777)
-    for n in [1_518_500_279u64 * 1_518_500_279, 1_518_500_279 * 1_518_500_293, 3_825_123_056_546_413_051, 2_323_667_950_275_868_561, 2_305_843_009_213_693_969] { assert !PrimeField.is_prime(n) }
+    assert Whole.of_u64(FIRST_PRIME).is_prime()
 }

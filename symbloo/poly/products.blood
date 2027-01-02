@@ -46,7 +46,7 @@ pub fn Poly.mul(a: Poly, b: Poly, limits: Limits = Limits {}) -> Poly fails { Gi
         if a.fits_with(b) { return if n == 1 { b.times(a.coefficient(0), a.powers_at(0)) } else { a.mul_in_rows(b, [], [], limits)? } }
     }
     let (high, more) = (a.bounds(true), b.bounds(true))
-    for k in 0..w { high[k] += more[k]; if high[k] & POWER_TOO_HIGH != 0 { fail GivenUp { why: "a power gets too high" } } }
+    for k in 0..w { high[k] += more[k]; if high[k] & POWER_TOO_HIGH != 0 { fail GivenUp { why: TOO_HIGH } } }
     let (low, low_b) = (a.bounds(false), b.bounds(false))
     let both = low.clone()
     for k in 0..w { both[k] += low_b[k] }
@@ -167,7 +167,7 @@ pub fn Poly.pow(p: Poly, e: u32, limits: Limits = Limits {}) -> Poly fails { Giv
     let one = Poly.number(Whole.of(1), p.letters)
     if e == 0 || p.is_zero() { return if e == 0 { one } else { p.clone() } }
     let (n, w, high) = (p.coefficient(0), p.wide(), p.bounds(true))
-    if !Powers.all_below([Powers.at(high, j) * e.to_u64() for j in 0..p.letters], MAX_POWER + 1) { fail GivenUp { why: "a power gets too high" } }
+    if !Powers.all_below([Powers.at(high, j) * e.to_u64() for j in 0..p.letters], MAX_POWER + 1) { fail GivenUp { why: TOO_HIGH } }
     limits.check_terms(n.power_of_two_above() * e.to_u64() / 64)?
     // After the binomial theorem, with the first term on one side and the rest on the other: that is less work than squaring, or than going step by step.
     let rest = Poly { letters: p.letters, size: p.size, powers: p.powers[w..].to_vec(), coefs: p.coefs[p.size..].to_vec() }.trimmed()

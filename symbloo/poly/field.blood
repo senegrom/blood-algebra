@@ -25,19 +25,7 @@ const FIRST_PRIME: u64 = 2_305_843_009_213_693_967
     PrimeField { shift: x, ..f }
 }
 /// The one for the next larger prime.
-fn PrimeField.next(f: PrimeField) -> PrimeField { let p = f.p + 2; while !PrimeField.is_prime(p) { p += 2 }; PrimeField.of(p) }
-
-/// For an odd number above 2^61, by the test of Miller and Rabin. The first twelve primes as bases leave no doubt below 2^64.
-fn PrimeField.is_prime(n: u64) -> bool {
-    for q in [3u64, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] { if n % q == 0 { return false } }
-    let (f, twos) = (PrimeField.of(n), (n - 1).trailing_zeros())
-    for q in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
-        let (x, left) = (f.pow(f.mul(q, f.shift), n - 1 >> twos), twos)
-        while left > 1 && x != f.one && x != n - f.one { x = f.mul(x, x); left -= 1 }
-        if x != n - f.one && !(x == f.one && left == twos) { return false }
-    }
-    true
-}
+fn PrimeField.next(f: PrimeField) -> PrimeField { PrimeField.of((Whole.of_u64(f.p).next_prime().to_i64() ?? 0).to_u64()) }
 
 @inline(always) @overflow(wrap) fn PrimeField.add(f: PrimeField, a: u64, b: u64) -> u64 { let s = a + b; if s >= f.p { s - f.p } else { s } }
 @inline(always) @overflow(wrap) fn PrimeField.sub(f: PrimeField, a: u64, b: u64) -> u64 { if a >= b { a - b } else { a + f.p - b } }

@@ -12,5 +12,10 @@ namespace symbloo
 pub fn Limits.of_ms(ms: u64) -> Limits { Limits { until: std.perf.now_ns() + ms * 1_000_000 } }
 
 /// To be asked now and then in everything that can take long.
-pub fn Limits.check(l: Limits) fails { GivenUp } { if l.until != std.u64.MAX && std.perf.now_ns() > l.until { fail GivenUp { why: "it takes too long" } } }
-pub fn Limits.check_terms(l: Limits, terms: u64) fails { GivenUp } { if terms > l.terms { fail GivenUp { why: "it gets too long" } }; l.check()? }
+pub fn Limits.check(l: Limits) fails { GivenUp } { if l.until != std.u64.MAX && std.perf.now_ns() > l.until { fail GivenUp { why: TOO_SLOW } } }
+pub fn Limits.check_terms(l: Limits, terms: u64) fails { GivenUp } { if terms > l.terms { fail GivenUp { why: TOO_LONG } }; l.check()? }
+const TOO_SLOW: str = "it takes too long"
+/// What is said if a result would have too many terms.
+const TOO_LONG: str = "it gets too long"
+/// The same for a power that no polynomial can have.
+const TOO_HIGH: str = "a power gets too high"

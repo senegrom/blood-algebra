@@ -11,11 +11,14 @@ pub struct Factors { pub number: Whole, pub list: Vec<Factor> }
 pub struct Factor { pub base: Poly, pub exponent: u64 }
 
 /// The irreducible factors over the whole numbers. That of 0 is the number 0 alone.
-pub fn Poly.factors(p: Poly, limits: Limits = Limits {}) -> Factors fails { GivenUp } {
+pub fn Poly.factors(p: Poly, limits: Limits = Limits {}) -> Factors fails { GivenUp } { p.all_factors(true, limits)? }
+/// The same without taking apart what is there in the same power, unless it has other letters: `(1+x)^2*(6+5*x+x^2)`. That is quick.
+pub fn Poly.factors_by_powers(p: Poly, limits: Limits = Limits {}) -> Factors fails { GivenUp } { p.all_factors(false, limits)? }
+priv fn Poly.all_factors(p: Poly, irreducible: bool, limits: Limits) -> Factors fails { GivenUp } {
     let (number, low, list): (Whole, Vec<u64>, Vec<Factor>) = (p.content(), p.bounds(false), [])
     if p.is_zero() { return Factors { number, list } }
     for j in 0..p.letters { if Powers.at(low, j) > 0 { list.push(Factor { base: Poly.letter(j, p.letters), exponent: Powers.at(low, j) }) } }
-    p.over(number, low).upright().add_factors(limits, mut list)?
+    p.over(number, low).upright().add_factors(irreducible, limits, mut list)?
     list.sort_by({ a, b => a.base.order(b.base) })
     Factors { number: if p.is_below_zero() { number.neg() } else { number }, list }
 }
@@ -30,7 +33,7 @@ fn Poly.order(a: Poly, b: Poly) -> Ordering {
 }
 
 /// Of a polynomial that no whole number divides and no letter, with a first coefficient above 0.
-priv fn Poly.add_factors(p: Poly, limits: Limits, mut list: Vec<Factor>) fails { GivenUp } {
+priv fn Poly.add_factors(p: Poly, irreducible: bool, limits: Limits, mut list: Vec<Factor>) fails { GivenUp } {
     if p.is_number() { return }
     // The letter to begin with: one with a low power, and if possible with nothing but a number before that.
     let (first, least) = (0u64, std.u64.MAX)
@@ -42,14 +45,15 @@ priv fn Poly.add_factors(p: Poly, limits: Limits, mut list: Vec<Factor>) fails {
     // What does not have this letter in it goes its own way.
     let parts = [part.of.clone() for part in p.parts(first)]
     let without = Poly.common_of(move parts, limits)?
-    without.add_factors(limits, mut list)?
+    without.add_factors(irreducible, limits, mut list)?
     let rest = if without.is_number() { p.clone() } else { p.divide(without, limits)? ?? p.clone() }
     // After Yun: the factors that are there once, those that are there twice, and so on.
     let c = rest.common(rest.derivative(first), limits)?
     let (once, slope, exponent) = (c.left, c.right, 1u64)
     while !once.is_number() {
         let d = once.common(slope.sub(once.derivative(first)), limits)?
-        for base in d.gcd.simple_factors(first, limits)? { list.push(Factor { base: base.clone(), exponent }) }
+        if !irreducible && !d.gcd.is_number() { list.push(Factor { base: d.gcd.clone().upright(), exponent }) }
+        if irreducible { for base in d.gcd.simple_factors(first, limits)? { list.push(Factor { base: base.clone(), exponent }) } }
         once = d.left
         slope = d.right
         exponent += 1
@@ -97,13 +101,11 @@ fn PrimeField.different_primes(f: PrimeField, letters: u64, mut reach: u64, mut 
     let at: Vec<Whole> = []
     while at.len() < letters {
         reach += 1
-        let n = Whole.of(prime_from(f.random(mut state) % reach + 2).to_i64())
+        let n = Whole.of_u64(f.random(mut state) % reach + 1).next_prime()
         if !at.any({ x => x.abs() == n }) { at.push(if f.random(mut state) % 2 == 0 { n.neg() } else { n }) }
     }
     at
 }
-/// The first prime number from `n` on.
-fn prime_from(n: u64) -> u64 { let p = n; while true { let d = 2u64; while d * d <= p && p % d != 0 { d += 1 }; if d * d > p { return p }; p += 1 }; p }
 
 /// What there is to begin with at a point. Nothing if it is of no use.
 fn Poly.factor_start(p: Poly, lead: Factors, at: Vec<Whole>, limits: Limits) -> Option<FactorStart> fails { GivenUp } {

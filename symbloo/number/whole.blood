@@ -191,3 +191,9 @@ pub fn Whole.root(x: Whole, n: u32) -> Whole requires n > 0 && x.sign() >= 0 {
     }
     y
 }
+
+/// `a (a + step) (a + 2 step) ..` with so many factors, put together by halves, so that long numbers are multiplied by long ones. `Whole.of(1).product_of_steps(Whole.of(1), n)` is `n!`.
+fn Whole.product_of_steps(a: Whole, step: Whole, many: u64) -> Whole {
+    if many < 8 { let y = Whole.of(1); for i in 0..many { y = y.mul(a.add(step.mul(Whole.of_u64(i)))) }; return y }
+    a.product_of_steps(step, many / 2).mul(a.add(step.mul(Whole.of_u64(many / 2))).product_of_steps(step, many - many / 2))
+}
