@@ -1,0 +1,101 @@
+/// Functions of lists that follow from others: some of them are a formula, the others a few lines.
+namespace symbloo
+
+/// With `a` and `b` for the arguments.
+const BY_FORMULA: [(u32, u64, str); 10] = [
+    (CONJUGATE_TRANSPOSE, 1, "Conjugate(Transpose(a))"), (ARRAY_DEPTH, 1, "Length(Dimensions(a))"), (GEOMETRIC_MEAN, 1, "Apply(Times,a)^(1/Length(a))")
+    (HILBERT_MATRIX, 1, "Array(1/(#1+#2-1)&,{a,a})"), (VANDERMONDE_MATRIX, 1, "Map(FoldList(Times,1,ConstantArray(#,Length(a)-1))&,a)")
+    (VECTOR_ANGLE, 2, "ArcCos(a.b/(Norm(a)*Norm(b)))"), (EUCLIDIAN_DISTANCE, 2, "Norm(a-b)"), (SQUARED_EUCLIDIAN_DISTANCE, 2, "Total(Abs(a-b)^2)"), (MANHATTAN_DISTANCE, 2, "Norm(a-b,1)"), (CHESSBOARD_DISTANCE, 2, "Norm(a-b,Infinity)")]
+/// The value of such a function, for lists.
+fn Kernel.by_formula(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
+    let args = k.args(t)
+    let numbers = k.what(t) == HILBERT_MATRIX
+    if args.is_empty() || k.what(t) != ARRAY_DEPTH && !args.all({ a => if numbers { k.small(a) is .Some(n) && n > 0 } else { k.what(a) == LIST && k.len(a) > 0 } }) { return .None }
+    // The arc cosine of a decimal near 1 has lost its digits.
+    if k.what(t) == VECTOR_ANGLE && args.len() == 2 && k.has_decimal(t) { return .Some(k.formula_of("2*ArcTan(Norm(a*Norm(b)+b*Norm(a)),Norm(a*Norm(b)-b*Norm(a)))", [(k.name("a"), args[0]), (k.name("b"), args[1])])?) }
+    for (name, many, text) in BY_FORMULA { if name == k.what(t) && many == args.len() { return .Some(k.formula_of(text, [(k.name(["a", "b"][i]), args[i]) for i in 0..many])?) } }
+    .None
+}
+
+/// `Extract(x, places, f)`, `ReplacePart(x, places -> y)`, `PadLeft(x, n, y, beside)`, `PadRight(x, n, y, beside)`, `Riffle(x, y)`, `UnitVector(n, i)`, `ComposeList({f, g}, x)` and `Scan(f, x)`
+fn Kernel.more_of_lists(mut k: Kernel, t: Term) -> Option<Term> fails { GivenUp } {
+    let (n, x, y) = (k.len(t), k.arg(t, 0), k.arg(t, k.len(t) - 1))
+    if k.what(t) == UNIT_VECTOR {
+        let (.Some(size), .Some(i)) = (if n == 1 { Option.Some(2i64) } else { k.small(x) }, k.small(y)) else { return .None }
+        if i < 1 || i > size || n > 2 { return .None }
+        k.limits.check_terms(size.to_u64())?
+        return .Some(k.make(LIST, [if j == i { ONE } else { ZERO } for j in 1..=size]))
+    }
+    if k.what(t) == COMPOSE_LIST {
+        if k.what(x) != LIST || n != 2 { return .None }
+        let all: Vec<Term> = [y]
+        for f in k.args(x) { all.push(k.evaluate(k.apply(f, [all[all.len() - 1]]))?) }
+        return .Some(k.make(LIST, all))
+    }
+    if k.what(t) == SCAN { if n != 2 { return .None }; for a in k.args(y) { let _ = k.evaluate(k.apply(x, [a]))? }; return .Some(Term.of(NULL)) }
+    if !k.is_applied(x) || n < 2 && k.what(t) != PAD_LEFT && k.what(t) != PAD_RIGHT { return .None }
+    let (args, head) = (k.args(x), k.head(x))
+    match k.what(t) {
+        EXTRACT if n < 4 => {
+            let (places, f) = (k.arg(t, 1), if n == 3 { y } else { Term.of(IDENTITY) })
+            if k.what(places) == LIST && k.len(places) == 0 { return .Some(places) }
+            let all: Vec<Term> = []
+            for w in k.ways_in(places) { let .Some(a) = k.part(x, w) else { return .None }; all.push(if n == 3 { k.apply(f, [a]) } else { a }) }
+            .Some(if k.what(places) == LIST && k.what(k.arg(places, 0)) == LIST { k.make(LIST, all) } else { all[0] })
+        }
+        REPLACE_PART if n < 4 => {
+            let .Some(rules) = (if n == 3 { let rule: Vec<(Term, Term)> = [(y, k.arg(t, 1))]; Option.Some(rule) } else { k.rules_in(y) }) else { return .None }
+            let ways: Vec<(Vec<Term>, Term)> = []
+            for (places, new) in rules { for w in k.ways_in(places) { ways.push((w.clone(), new)) } }
+            // Where two are about the same part the first one counts, and the one that is about the whole of it before one about something in it.
+            ways.reverse()
+            ways.sort_by({ a, b => b.0.len().cmp(a.0.len()) })
+            // A place that is not there changes nothing, and nobody has to be told.
+            for (w, new) in ways { let said = k.work.messages.len(); if k.with_part(x, w, new) is .Some(z) { x = z } else { k.work.messages.truncate(said) } }
+            .Some(x)
+        }
+        PAD_LEFT | PAD_RIGHT => {
+            let .Some(sizes) = (if n == 1 { Option.Some([m.to_i64() for m in k.longest_rows(x)]) } else { k.whole_numbers_in(k.arg(t, 1)) }) else { return .None }
+            let (more, beside) = (k.args_of(if n > 2 { k.arg(t, 2) } else { ZERO }, LIST), if n == 4 { k.small(y) ?? ENDLESS } else { 0 })
+            if n > 4 || beside >= ENDLESS || beside <= -ENDLESS || more.is_empty() || sizes.is_empty() || n > 2 && sizes.len() > 1 && k.what(k.arg(t, 2)) == LIST { return .None }
+            k.padded(x, sizes, more, beside, k.what(t) == PAD_LEFT)?
+        }
+        RIFFLE if n == 2 => {
+            let (between, all) = (k.args_of(y, LIST), Vec.new<Term>())
+            if between.is_empty() { return .Some(x) }
+            // As many as there are parts can also stand behind the last one.
+            for i in 0..args.len() { all.push(args[i]); if i + 1 < args.len() || k.what(y) == LIST && between.len() == args.len() { all.push(between[i % between.len()]) } }
+            .Some(k.apply(head, all))
+        }
+        _ => .None
+    }
+}
+/// How long the longest list of each level is, as deep as there are only lists.
+fn Kernel.longest_rows(k: Kernel, x: Term) -> Vec<u64> {
+    let (sizes, rows): (Vec<u64>, Vec<Term>) = ([], [x])
+    while !rows.is_empty() && rows.all({ r => k.is_applied(r) && k.head(r) == k.head(x) }) {
+        let next: Vec<Term> = []
+        sizes.push(rows.fold(0u64, { most, r => std.num.max(most, k.len(r)) }))
+        for r in rows { next.append_move(k.args(r)) }
+        rows = next
+    }
+    sizes
+}
+/// `x` with exactly so many parts at each level: cut off, or with `more`, one after the other, on the one side and `beside` of them on the other. These go on as if they stood below `x`, too, from its first part on, or from its last one back.
+fn Kernel.padded(mut k: Kernel, x: Term, sizes: [i64], more: Vec<Term>, beside: i64, left: bool) -> Option<Term> fails { GivenUp } {
+    // A size below 0 is that of the other side.
+    let (from_end, size) = (left != (sizes[0] < 0), sizes[0].abs())
+    k.limits.check_terms(size.to_u64())?
+    if !k.is_applied(x) || size > ENDLESS { return .None }
+    let (args, all) = (k.args(x), Vec.new<Term>())
+    for i in 0..size {
+        k.count_step()?
+        // Counted from the end where `x` stands.
+        let j = (if from_end { size - 1 - i } else { i }) - beside
+        let part: Option<Term> = if j >= 0 && j < args.len().to_i64() { .Some(args[if from_end { args.len() - 1 - j.to_u64() } else { j.to_u64() }]) } else { .None }
+        if sizes.len == 1 { all.push(part ?? in_turn(more, if from_end { -1 - j } else { j })); continue }
+        let .Some(row) = k.padded(part ?? k.apply(k.head(x), []), sizes[1..], more, beside, left)? else { return .None }
+        all.push(row)
+    }
+    .Some(k.apply(k.head(x), all))
+}
