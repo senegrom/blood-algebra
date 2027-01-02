@@ -68,5 +68,5 @@ jobs:
           persist-credentials: false
       - run: pip install --quiet sympy==1.14.0 mpmath==1.3.0
       - run: |
-          for table in names number_table poly_table digits_table; do python3 tools/$table.py; done
+          for table in names number_table poly_table digits_table values_table; do python3 tools/$table.py; done
           git diff --exit-code --stat

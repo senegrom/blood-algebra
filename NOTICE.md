@@ -19,6 +19,33 @@ Public License, version 3, as they are here.
 - `symbloo/eval/compare.blood`: comparing, after `BooleanFunctions.java`.
 - `symbloo/eval/define.blood`: which definition is tried first, after `RuleGenerality.java`.
 - `tools/eval_inputs.txt` and `symbloo/eval/reference.txt`: many of the inputs are from Symja's own tests, most of them in `LowercaseTestCase.java`, and the answers are Symja's.
+- `symbloo/functions/angles.blood`, `arcs.blood` and `logs.blood`: what sines, logarithms and their relatives become by themselves, after `ExpTrigsFunctions.java`, the pairs of terms and factors in `Arithmetic.java`, and the tables
+  `SinRules.m` to `ArcCschRules.m` and `LogRules.m`.
+- `symbloo/functions/parts.blood`: the size, the sign and the parts of complex numbers, after `Arithmetic.java`.
+- `symbloo/functions/rounding.blood`: after `IntegerFunctions.java`, `BooleanFunctions.java`, `PiecewiseFunctions.java`, the class `Surd` of `Arithmetic.java`, the class `Sinc` of `ExpTrigsFunctions.java`, and the class `Rationalize` of
+  `NumberTheory.java`.
+- `symbloo/digits/sure.blood` and `symbloo/functions/precise.blood`: which digits of a decimal are right, after `ApfloatSignificance.java` and `SignificanceArithmetic.java`, and how such numbers are written, after `ApfloatNum.java` and `ApfloatToMMA.java`.
+- `symbloo/functions/trig.blood` and `sides.blood`: after `TrigExpand.java`, `TrigReduce.java`, `TrigToExp.java`, `ExpToTrig.java` and `ComplexExpand.java`.
+- `tools/functions_inputs.txt` and `symbloo/functions/reference.txt`: many of the inputs are from Symja's own tests, and the answers are Symja's.
+- `symbloo/forms/expand.blood`, `forms.blood`, `coefficients.blood` and `divide.blood`: which form the results of `Expand`, `Together`, `Factor`, `Apart`, `Collect` and their relatives have, after `Algebra.java`, `AlgebraUtil.java` and `PolynomialFunctions.java`.
+- `symbloo/forms/simplify.blood`: how long an expression is, which forms of it are tried, and which of two that are as long wins, after `SimplifyUtil.java`.
+- `tools/forms_inputs.txt` and `symbloo/forms/reference.txt`: many of the inputs are from Symja's own tests, among them `LowercaseTestCase.java`, `AlgebraTest.java` and `SimplifyTest.java`, and the answers are Symja's.
+- `symbloo/integers/rests.blood`, `divisors.blood`, `numerals.blood`, `counting.blood` and `choices.blood`: what the functions of whole numbers give, after `NumberTheory.java`, `IntegerFunctions.java`, `Arithmetic.java`, `Permutations.java`, `Subsets.java`,
+  `IntegerPartitions.java` and `Combinatoric.java`. `gaussian.blood` is not among them: Symja's `GaussianInteger.java` has terms of its own, which do not fit the GPL, and nothing here comes from it.
+- `symbloo/integers/special.blood`, `values.blood` and `polynomials.blood`: which values are known, and which formula makes which function, after `SpecialFunctions.java`, `HypergeometricFunctions.java`, `EllipticIntegrals.java`, `PolynomialFunctions.java`, `Arithmetic.java` and
+  the tables `GammaRules.m`, `PolyGammaRules.m`, `ProductLogRules.m` and `BesselJRules.m` to `BesselYRules.m`.
+- `tools/integers_inputs.txt`, `symbloo/integers/reference.txt` and `differs.txt`: many of the inputs are from Symja's own tests, and the answers are Symja's.
+- `tools/steps_questions.txt` and `symbloo/steps/reference.txt`: questions whether something is zero, some of them from Symja's own tests, and the answers are Symja's.
+- `symbloo/lists/pieces.blood`, `find.blood`, `sets.blood`, `apply.blood` and `statistics.blood`: what the functions of lists make of their arguments, after `ListFunctions.java`, `StructureFunctions.java`, `Programming.java`, `SequenceFunctions.java` and
+  `StatisticsFunctions.java`.
+- `symbloo/lists/loops.blood`: after `Programming.java`.
+- `symbloo/lists/matrix.blood`: after `LinearAlgebra.java`.
+- `symbloo/lists/solve.blood`, `unknown.blood` and `equations.blood`: which equations are solved in which way, and how the solutions are written, after `Solve.java`, `Eliminate.java` and `RootsFunctions.java`.
+- `tools/lists_inputs.txt`, `symbloo/lists/reference.txt` and `differs.txt`: many of the inputs are from Symja's own tests, and the answers are Symja's.
+- `symbloo/calculus/derive.blood`: the slopes of the functions, after the tables `DRules.m` and `DerivativeRules.m`, and what a derivative goes through, after `D.java`, `Derivative.java` and `Dt.java`.
+- `symbloo/calculus/limit.blood`: what functions are for something infinite, after `LimitRules.m`.
+- `symbloo/calculus/series.blood`: how a series is kept and written, after `ASTSeriesData.java`.
+- `tools/calculus_inputs.txt`, `symbloo/calculus/reference.txt` and `differs.txt`: many of the inputs are from Symja's own tests, and the answers are Symja's.
 
 Changed in 2026: written anew in Blood, and much shorter. This is not Symja, and its authors have neither made nor approved it.
 
@@ -29,7 +56,8 @@ Changed in 2026: written anew in Blood, and much shorter. This is not Symja, and
 - `symbloo/digits/real.blood`: the form of the numbers, and how they are rounded, added, divided and raised to powers (`mpmath/libmp/libmpf.py`).
 - `symbloo/digits/constants.blood` and `elementary.blood`: the series for the constants, the reductions and the series for exponentials and angles (`libelefun.py`, `gammazeta.py`).
 - `symbloo/digits/complex.blood`, `gamma.blood` and `erf.blood`: which formula is good where (`libmpc.py`, `gammazeta.py`, `libhyper.py`).
-- `symbloo/digits/reference.txt`: numbers that mpmath has worked out, for the tests.
+- `symbloo/digits/series.blood`, `gauss.blood`, `elliptic.blood` and `zeta.blood`: which series makes which function where, and how long it is good (`mpmath/functions/expintegrals.py`, `bessel.py`, `hypergeometric.py`, `elliptic.py`, `zeta.py`, `functions.py`).
+- `symbloo/digits/reference.txt`, `symbloo/functions/values.txt`, `symbloo/integers/values.txt` and `symbloo/calculus/values.txt`: numbers that mpmath has worked out, for the tests.
 
 Changed in 2026: written anew in Blood, and much shorter. The numbers are rounded to the nearest one only. Logarithms and arc tangents start from those of doubles instead of tables, sines are tripled, the arc functions of complex numbers
 are made by W. Kahan's formulas, their powers from the nearest eighth of a circle, the gamma function always by Stirling's series, and wherever a part of a complex result comes out short it is worked out again with more digits.
@@ -66,9 +94,15 @@ are made by W. Kahan's formulas, their powers from the nearest eighth of a circl
 
 <https://www.sympy.org>, Copyright (c) 2006-2023 SymPy Development Team, under the BSD 3-Clause License, whose text stands below.
 
+- `symbloo/calculus/limit.blood`: limits, after `sympy/series/gruntz.py`.
+- `symbloo/calculus/integrate.blood`, `with_powers.blood` and `with_roots.blood`: which method is tried for which integral, after `sympy/integrals/manualintegrate.py`.
+- `symbloo/calculus/gosper.blood`: Gosper's algorithm, after `sympy/concrete/gosper.py`.
+- `symbloo/lists/rows.blood`: determinants without a division, after `sympy/matrices/determinant.py`.
 - `symbloo/poly/factor.blood`: how what stands before the highest powers of a polynomial is given out to its factors follows `sympy/polys/factortools.py`, which follows Paul Wang.
 
-Changed in 2026: written anew in Blood. The table `symbloo/poly/reference.txt` is what SymPy has worked out, by `tools/poly_table.py`.
+SymPy has some patches from the Diofant project in it, Copyright (c) 2013-2023 Sergey B Kirpichev, under the same terms.
+
+Changed in 2026: written anew in Blood. The tables `symbloo/poly/reference.txt` and `symbloo/lists/matrices.txt` are what SymPy has worked out, by `tools/poly_table.py` and `tools/lists_matrices.py`.
 
     Copyright (c) 2006-2023 SymPy Development Team
 

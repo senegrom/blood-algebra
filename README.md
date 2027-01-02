@@ -1,26 +1,33 @@
 # Symbloo
 
 Exact algebra for the language [Blood](https://blood-lang.org), in the manner of [Symja](https://github.com/axkr/symja_android_library): with fractions, letters, roots and functions, and without rounding. `1/3+1/6` is
-`1/2`, `(a^2-b^2)/(a-b)` is `a+b`, `Sqrt(8)` is `2*Sqrt(2)`, and `Sin(Pi/6)` is `1/2`.
+`1/2`, `Cancel((a^2-b^2)/(a-b))` is `a+b`, `Sqrt(8)` is `2*Sqrt(2)`, and `Sin(Pi/6)` is `1/2`.
 
-**That is the goal, and the foundation of it is there.** What works already, and what comes:
+What is there:
 
-| Part | State |
+| Part | |
 | --- | --- |
-| Whole numbers of any size, and fractions | works |
-| Polynomials with several letters, their common divisors, their irreducible factors and their quotients | works |
-| Numbers with many digits, also complex ones, and their functions | works |
-| Expressions: reading, writing and ordering them | works |
-| Expressions: working them out, with definitions, patterns and rules; sums, products and powers of numbers, letters, roots, `I`, `Pi` and `E` | works |
-| Sines, exponentials, logarithms and their relatives in expressions | next |
-| `Expand`, `Together`, `Factor`, `Simplify` | next |
-| Lists, determinants, equations; number theory | next |
-| Derivatives, simple integrals, limits, sums | after that |
-| The search for a zero that does not look like one | after that |
+| Whole numbers of any size, and fractions | `symbloo/number` |
+| Polynomials with several letters, their common divisors, their irreducible factors and their quotients | `symbloo/poly` |
+| Numbers with many digits, also complex ones, and their functions | `symbloo/digits` |
+| Expressions: reading, writing and ordering them | `symbloo/term` |
+| Expressions: working them out, with definitions, patterns and rules; sums, products and powers of numbers, letters, roots, `I`, `Pi` and `E` | `symbloo/eval` |
+| Sines, exponentials, logarithms and their relatives in expressions; the parts of complex numbers, rounding, comparing; the value of an expression, as a decimal or with as many digits as wanted; decimals that know how many of their digits are right | `symbloo/functions` |
+| `Expand`, `Together`, `Cancel`, `Factor`, `Apart`, `Collect`, `Coefficient`, `PolynomialGCD`, `Resultant`, `InterpolatingPolynomial`, `PowerExpand`, `Simplify` and their relatives | `symbloo/forms` |
+| Number theory, also for the numbers `n+m*I`; counting, digits, continued fractions; `Gamma`, `Beta`, `Zeta`, `Erf`, Bessel functions, elliptic integrals and their relatives; polynomials with names | `symbloo/integers` |
+| The search for a zero that does not look like one; a matrix of expressions, solved step by step as Gauss and Jordan do it | `symbloo/steps` |
+| Lists, tables and loops; matrices of numbers and letters; equations, systems of them, and inequalities with one unknown | `symbloo/lists` |
+| Derivatives, integrals, limits, series, sums and products | `symbloo/calculus` |
 
-The first aim is a matrix whose entries are such expressions, solved step by step without missing a hidden zero. How far it goes from there is open. There is no release yet, and names can still change.
+The first aim, a matrix whose entries are such expressions, solved step by step without missing a hidden zero, is reached. The next one is all that Symja can do, and that is a long way: see how far it is under [How it is proven](#how-it-is-proven). Names can still change until version 1.
 
 ## Use
+
+It needs Blood 0.0.25 and nothing else, neither files nor the network. A package takes it from here with this line among its `deps`:
+
+    Dep { name: "symbloo", source: .Git { url: "https://github.com/senegrom/symbloo", tag: "v0.1.0", path: "symbloo" } }
+
+`blood check` and `blood test` work in the top folder of this repository.
 
 An expression is read, worked out and written by a `Kernel`, which also keeps the definitions:
 
@@ -28,6 +35,97 @@ An expression is read, worked out and written by a `Kernel`, which also keeps th
     for line in ["f(x_) := x^2", "f(1/3) + Sqrt(8)", "x + y /. x -> 3"] {
         std.sys.Stdio.write_out("${k.write(k.evaluate(k.read(line)?)?)}\n")?    // Null, then 1/9+2*Sqrt(2), then 3+y
     }
+
+`Together(1/(x-1)-1/(x+1))` is `2/((-1+x)*(1+x))`, `Factor(x^4-1)` is `(-1+x)*(1+x)*(1+x^2)`, and `Simplify(Sin(x)^2+2+Cos(x)^2)` is 3. `Simplify(Sqrt(x^2-2*x+1), 0<x<1)` is `1-x`. A program can also go to and fro between expressions and quotients of polynomials:
+
+    let t = k.read("x/Sqrt(2)+1/(x-Sqrt(2))")?
+    if k.letters_of([t])? is .Some(ls) && k.to_ratio(t, ls)? is .Some(q) { let u = k.from_ratio(q, ls)? }    // the letters are x and Sqrt(2)
+
+### A matrix, step by step
+
+A matrix [A | B] is solved step by step, with a table for each step, and what is zero is shown as 0 even if it does not look like it:
+
+    let (k, sheet) = (symbloo.Kernel.new(), symbloo.StepSheet.new())
+    let rows: Vec<Vec<symbloo.Term>> = []
+    // (Sqrt(2)+Sqrt(3))^2 is 5+2*Sqrt(6), so in A the second row is a multiple of the first one.
+    for line in ["Sqrt(2)+Sqrt(3);x;1;0", "5+2*Sqrt(6);x*Sqrt(5+2*Sqrt(6));0;1"] {
+        let row: Vec<symbloo.Term> = []
+        for entry in std.text.split(line, ";") { row.push(sheet.read(mut k, entry)?) }
+        rows.push(row)
+    }
+    // The last of the two tables: 1  -Sqrt(2)*x+Sqrt(3)*x  -Sqrt(2)+Sqrt(3)  0, and 0  0  -Sqrt(2)-Sqrt(3)  1
+    for table in sheet.steps(mut k, rows, 2).tables { for row in table { for t in row { std.sys.Stdio.write_out("${k.write_entry(t)}  ")? } } }
+
+The sheet goes on from any of these tables, also after one of the entries was changed. With `k.set_limits(symbloo.Limits.of_ms(500))` before that it gives the tables that it has after half a second, and says why there are no more.
+
+    k.is_zero(k.read("Sqrt(5+2*Sqrt(6))-Sqrt(2)-Sqrt(3)")?)?    // Yes: that is proven
+    k.is_zero(k.read("Sqrt(10^40+1)-10^20")?)?    // No: it is 5*10^-21
+
+### Lists, matrices, equations
+
+| Typed | Written |
+| --- | --- |
+| `Table(i^2,{i,4})`, `{a,b,c,d}[[2;;3]]`, `Partition({a,b,c,d},2)`, `Map(f,{a,b})`, `Total({a,b,1,2})` | `{1,4,9,16}`, `{b,c}`, `{{a,b},{c,d}}`, `{f(a),f(b)}`, `3+a+b`, and more than a hundred others: sets, sorting, searching, threading, folding, loops |
+| `Inverse({{x,1},{1,x}})`, `Det({{a,b},{c,d}})`, `NullSpace({{1,2,3},{4,5,6},{7,8,9}})` | `{{x/(-1+x^2),-1/(-1+x^2)},{-1/(-1+x^2),x/(-1+x^2)}}`, `-b*c+a*d`, `{{1,-2,1}}` |
+| `Eigenvalues({{1,2},{3,4}})`, `Eigenvectors({{2,1},{1,2}})`, `LinearSolve({{1,2},{3,4}},{a,b})` | `{1/2*(5+Sqrt(33)),1/2*(5-Sqrt(33))}`, `{{1,1},{-1,1}}`, `{-2*a+b,1/2*(3*a-b)}` |
+| `Solve(a*x^2+b*x+c==0,x)`, `Solve({x^2+y^2==25,x+y==7},{x,y})` | `{{x->(-b-Sqrt(b^2-4*a*c))/(2*a)},{x->(-b+Sqrt(b^2-4*a*c))/(2*a)}}`, `{{x->3,y->4},{x->4,y->3}}` |
+| `Solve(2*Log(x)-Log(x+2)==0,x)`, `Solve(Sin(x)==1/2&&0<x<2*Pi,x)`, `Solve(x^2==a,x,Reals)` | `{{x->2}}`, `{{x->Pi/6},{x->5/6*Pi}}`, `{{x->ConditionalExpression(-Sqrt(a),a>=0)},{x->ConditionalExpression(Sqrt(a),a>=0)}}` |
+| `Solve(Sin(3*x)/Sin(x)==0&&0<x<4,x)`, `Solve({Sin(x)==0,Cos(x/2)==0},x)`, `Solve(Abs(x-1)+Abs(x+1)==3,x,Reals)` | `{{x->Pi/3},{x->2/3*Pi}}`, `{{x->ConditionalExpression(Pi+2*Pi*C(1),C(1)∈Integers)}}`, `{{x->-3/2},{x->3/2}}` |
+| `NSolve(x^5-x-1==0,x)`, `FindRoot(Cos(x)==x,{x,0})` | five numbers, `{x->0.739085}` |
+| `Reduce(a*x==b,x)`, `Reduce(x^2==a,x,Reals)`, `Reduce(x^2>1,x)`, `Reduce(Abs(x-2)+Abs(x)<4,x)`, `Eliminate({p==r^2,s==r^3},r)` | `(a==0&&b==0)||(x==b/a&&a!=0)`, `(x==-Sqrt(a)&&a>=0)||(x==Sqrt(a)&&a>=0)`, `x<-1||x>1`, `x>-1&&x<3`, `p^3-s^2==0` |
+
+Nothing is divided by something that is zero without looking like it, and every solution is put into its equations before it is told. In what has a period `C(1)`, `C(2)` and so on stand for any whole numbers. `Solve` leaves out the cases in which a letter has one special
+value, as Symja does it, and `Reduce` tells them. Where there is
+no formula for the zeros of a polynomial the call stays as it was typed, for there are no objects that stand for such a zero; `NSolve` has the numbers.
+
+### Derivatives, integrals, limits, sums
+
+| Typed | Written |
+| --- | --- |
+| `D(x^2*Sin(x),x)`, `D(f(x*y),x,y)`, `D(x^y,{x,2})`, `f''(x)`, `Grad(x^2*y,{x,y})`, `D(Sin(2*x),{x,n})` | `2*x*Sin(x)+x^2*Cos(x)` and so on, for all functions that the library knows and for unknown ones |
+| `Integrate(x^2*E^x,x)` | `2*E^x-2*E^x*x+E^x*x^2` |
+| `Integrate(1/(1+x^3),x)`, `Integrate(Sqrt(1-x^2),x)`, `Integrate(Sin(x)^4,x)` | quotients of polynomials, roots of linear and quadratic expressions, sines, exponentials, logarithms, and what a substitution or parts make of these |
+| `Integrate(1/(2+Cos(x)),{x,0,2*Pi})`, `Integrate(E^(-x^2),{x,-Infinity,Infinity})` | `(2*Pi)/Sqrt(3)`, `Sqrt(Pi)` |
+| `Integrate(Sqrt(1-x^2-y^2),{x,-1,1},{y,-Sqrt(1-x^2),Sqrt(1-x^2)})`, `Integrate(Abs(x-y),{x,0,1},{y,0,1})` | `2/3*Pi`, `1/3` |
+| `Integrate(Floor(x^2),{x,0,2})`, `Integrate(Max(x^2,x),x)` | `5-Sqrt(2)-Sqrt(3)`, `Piecewise({{x^3/3,x<=0},{x^2/2,0<x<=1}},1/6+x^3/3)` |
+| `Integrate(x^3/(E^x-1),{x,0,Infinity})`, `Integrate(Cos(3*x)/(x^2+1),{x,-Infinity,Infinity})` | `Pi^4/15`, `Pi/E^3`, from a short table of areas |
+| `Integrate(Cos(k*x)/(x^2+1),{x,-Infinity,Infinity},Assumptions->k!=0)`, `Integrate(1/z,{z,1,I})` | `Pi/E^Abs(k)`, `I*1/2*Pi` |
+| `Integrate(1/x,{x,-1,1})` | stays as it is, for there is no value at 0 |
+| `Limit((1+1/n)^n,n->Infinity)`, `Limit(Abs(x)/x,x->0,Direction->1)`, `Limit(x*y/(x^2+y^2),{x,y}->{0,0})` | `E`, `-1`, `Indeterminate` |
+| `Series(Tan(x),{x,0,5})`, `Taylor(Tan(x),{x,0,5})` | `x+x^3/3+2/15*x^5+O(x)^6`, and the same without the rest |
+| `Series(LogGamma(x),{x,Infinity,2})` | `(-1+Log(x))*x+Log(2*Pi)/2-Log(x)/2+1/(12*x)+O(1/x)^3` |
+| `Sum(k*2^k,{k,1,n})`, `Sum(1/k^2,{k,1,Infinity})`, `Product(1+1/k,{k,1,n})` | `2*(1-2^n+2^n*n)`, `Pi^2/6`, `1+n` |
+| `Sum(1/(k^2+1),{k,1,Infinity})`, `Sum(1/Binomial(2*k,k),{k,0,Infinity})`, `Sum(Sin(k)/k,{k,1,Infinity})` | `-1/2+1/2*Pi*Coth(Pi)`, `4/3+2/9*Pi/Sqrt(3)`, `-1/2+Pi/2` |
+| `Product(1+1/k^2,{k,1,Infinity})`, `Product((k^3-1)/(k^3+1),{k,2,Infinity})`, `Product(Cos(x/2^k),{k,1,Infinity})` | `Sinh(Pi)/Pi`, `2/3`, `Sin(x)/x` |
+| `NIntegrate(x^x,{x,0,1})`, `N(Integrate(x^x,{x,0,1}))`, `NIntegrate(x*y,{x,0,1},{y,0,x})` | `0.783431`, the same, `0.125` |
+
+Every integral is differentiated and compared before it is given out, and with limits it has to be shown that there is a value everywhere between them. A formula for a sum is held against the sum for small numbers or against its first terms, and a limit or
+a series against the values of the function nearby, a series on both sides of its place. `NIntegrate` and `NSum` only give a number if they know how much they have left out. What is not found stays as it was typed.
+
+With letters in the limits or beside them, as in `Integrate(E^(-a*x),{x,0,Infinity})`, an integral is that for numbers above 0, here `1/a`, if it is the same for all of these that have a value. `Assumptions->a>b>0` says more, and what does not fit to numbers
+above 0 stays. If a letter may be below 0 by what is assumed, as by `a!=0` or `Element(a,Reals)`, the result is right for that as well. Where something jumps or
+has a corner at a place with a letter, as in `Integrate(Abs(x-b),{x,0,3*b})`, the integral only has a value if that is the same above and below 0. So this one needs `Assumptions->b>0`. In the limits of a sum
+letters are whole numbers, so `Sum(k,{k,1,n/2})` is `1/2*Floor(n/2)*(1+Floor(n/2))`. There are no elliptic integrals, and no sums over the roots of a polynomial that has no simpler factors.
+
+### Whole numbers, and functions with names of their own
+
+| Typed | Written |
+| --- | --- |
+| `FactorInteger(2^64+1)`, `FactorInteger(5+12*I)`, `DivisorSigma(2,60)` | `{{274177,1},{67280421310721,1}}`, `{{3+I*2,2}}`, `5460` |
+| `PowerMod(2,1/2,10^20+39)`, `ChineseRemainder({2,3},{5,7})`, `PrimePi(10^9)` | `10836537005096534152`, `17`, `50847534` |
+| `ContinuedFraction(3/(2-Sqrt(5)))`, `FromContinuedFraction({1,2,{3}})` | `{{-12,-1,-2,-2,-2,-1}}`, `1/6*(5+Sqrt(13))` |
+| `Binomial(n,3)`, `HarmonicNumber(n,-3)`, `Tuples({a,b},2)` | `1/6*(-2+n)*(-1+n)*n`, `n^2/4+n^3/2+n^4/4`, `{{a,a},{a,b},{b,a},{b,b}}` |
+| `Gamma(5/2)`, `Gamma(x)*Gamma(1-x)`, `Zeta(6)`, `PolyGamma(3,3)` | `3/4*Sqrt(Pi)`, `Pi*Csc(Pi*x)`, `Pi^6/945`, `-51/8+Pi^4/15` |
+| `BesselJ(3/2,x)`, `EllipticE(2*Pi,m)`, `LegendreP(3,x)` | `(Sqrt(2/Pi)*(-x*Cos(x)+Sin(x)))/x^(3/2)`, `4*EllipticE(m)`, `-3/2*x+5/2*x^3` |
+| `N(Gamma(1/3+I))`, `BesselJ(2.5,1.0*10^10)`, `Beta(-1.5,2.5,0.5)` | `0.174709-I*0.494869`, `3.88974*10^-6`, `I*0.773789` |
+
+### Values and numbers
+
+A decimal has as many digits as it is asked for, and knows how many of them are right: `N(Sqrt(2), 30)` is `1.41421356237309504880168872421`, ``Precision(Cos(1.5`20))`` is 18.67456, and of ``2.5`20-2.4007`3`` not even two digits are left. Equations and matrices still give ordinary decimals, with the sixteen digits of a double, where such numbers stand in them.
+
+Of an expression without letters 200 binary digits, all of them certain, also where nearly everything cancels; letters can be given values:
+
+    if k.value_with(k.read("Sqrt(10^40+x)-10^20")?, 200, [(k.read("x")?, k.read("Pi")?)])? is .Some(z) { let text = z.middle().re.to_text(40) }    // 1.5707963267948966192..e-20
 
 The parts below that are of use by themselves:
 
@@ -39,23 +137,37 @@ The parts below that are of use by themselves:
     // The gamma function of 1/2+3*I with 170 binary digits
     let g = symbloo.Complex { re: symbloo.Real.small(1, -1), im: symbloo.Real.small(3) }.gamma(170)
 
-It needs Blood 0.0.25 and nothing else, neither files nor the network. `blood check` and `blood test` work in the top folder.
-
 ## How it is proven
 
-Every part is held against other programs that have been in use for years, on numbers and expressions of all kinds, and against laws that need no other program: a common divisor divides both, a fraction times its inverse is 1.
+Every part is held against other programs that have been in use for years, on numbers and expressions of all kinds, and against laws that need no other program: a common divisor divides both, a fraction times its inverse is 1, and no value is farther off than is said
+of it, whatever the numbers that it comes from are within their own bounds.
 
 | Part | Held against | Lines | Written by |
 | --- | --- | --- | --- |
 | Whole numbers and fractions | Python | 1,579 | `tools/number_table.py` |
 | Polynomials | SymPy 1.14 | 1,475 | `tools/poly_table.py` |
 | Numbers with many digits | mpmath 1.3 | 3,391 | `tools/digits_table.py` |
-| Reading, writing, order | Symja 3.2.0 | 11,837 | `tools/term_table.py` |
+| Reading, writing, order | Symja 3.2.0 | 11,834 | `tools/term_table.py` |
 | Working out | Symja 3.2.0 | 10,123 | `tools/eval_table.py` |
+| Sines, logarithms, the parts of complex numbers, rounding | Symja 3.2.0 | 10,350 | `tools/functions_table.py` |
+| The value of an expression | mpmath 1.3 | 1,920 | `tools/values_table.py` |
+| `Expand`, `Together`, `Factor`, `Simplify` and their relatives | Symja 3.2.0 | 5,417 | `tools/forms_table.py` |
+| Number theory, counting, special functions, polynomials with names | Symja 3.2.0 | 7,698 | `tools/integers_table.py` |
+| The values of special functions, with 60 digits | mpmath 1.3 | 922 | `tools/special_table.py` |
+| Lists, matrices, equations | Symja 3.2.0 | 6,897 | `tools/lists_table.py` |
+| Determinants, inverse matrices, ranks, systems of equations | SymPy 1.14 | 1,246 | `tools/lists_matrices.py` |
+| The real solutions of an equation | the values at 40,000 places | 346 | `tools/lists_equations.py` |
+| Whether something is zero | Symja 3.2.0 | 504 | `tools/steps_table.py` |
+| The steps of matrices | mpmath 1.3, which reckons with numbers alone | 276 matrices | `tools/steps_table.py` |
+| Derivatives, integrals, limits, series, sums and products | Symja 3.2.0 | 6,619 | `tools/calculus_table.py` |
+| The values of slopes, areas, coefficients and infinite sums | mpmath 1.3 | 1,220 | `tools/calculus_table.py` |
 
-Of the last ones more than 9 of 10 are the same letter by letter. The others are listed in `symbloo/eval/differs.txt`, each with its reason: mostly another form of the same value, and some where Symja 3.2.0 is wrong.
+Of those of Symja more than 9 of 10 are the same letter by letter, of those of whole numbers and special functions, of which more is known here, 6 of 7, and of those of `Expand` and its relatives, of lists, matrices and equations, and of calculus, where there is more than one good form, 3 to 4 of 5. The others are listed in the `differs.txt` beside the table, each with its reason: mostly another form
+of the same value, and some where Symja 3.2.0 is wrong. Whatever has another form has to keep its value as well, whatever numbers stand in the place of its letters.
 
-After each part was built, somebody else tried to break it, with some hundred thousand more random cases and with faults planted on purpose. What was found is repaired, each with a test.
+After each part was built, somebody else tried to break it, with some hundred thousand more random cases and with faults planted on purpose. What was found is repaired, each with a test. Number theory and the special functions still have that before them.
+
+The newest Symja cannot be run here, but its own tests say what it expects: of 53,531 checks about 20,500 come out right so far, 38 percent. Most of the others ask for functions that are not there yet.
 
 [DESIGN.md](DESIGN.md) says how the library is built, and in which order.
 

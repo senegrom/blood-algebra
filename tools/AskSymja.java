@@ -3,7 +3,7 @@ import java.nio.charset.StandardCharsets;
 import org.matheclipse.core.eval.ExprEvaluator;
 import org.matheclipse.core.expression.F;
 
-/** What Symja makes of expressions, for term_table.py and eval_table.py. A line is "read", for which nothing is worked out, or "work", then a tab and an expression. The answer is its text, a tab and its FullForm, or "!" and why. An empty line begins anew, without the definitions of the lines before it. */
+/** What Symja makes of expressions, for term_table.py, eval_table.py and others of their kind. A line is "read", for which nothing is worked out, or "work", then a tab and an expression. The answer is its text, a tab and its FullForm, or "!" and why. An empty line begins anew, without the definitions of the lines before it. */
 public class AskSymja {
     /** Symja breaks a long line, inside a number with a backslash. */
     static String inOneLine(String text) { return text.replace("\\\n", "").replace("\n", ""); }
@@ -15,7 +15,7 @@ public class AskSymja {
             F.await();
             var symja = new ExprEvaluator(true, (short) 100);
             var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-            var out = new PrintStream(new FileOutputStream(FileDescriptor.out), false, StandardCharsets.UTF_8);
+            var out = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
             for (String line; (line = in.readLine()) != null; ) {
                 if (line.isEmpty()) { symja = new ExprEvaluator(true, (short) 100); out.print("\n"); continue; }
                 var typed = line.substring(line.indexOf('\t') + 1);
